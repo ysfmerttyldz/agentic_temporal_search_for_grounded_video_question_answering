@@ -1,0 +1,65 @@
+# ---------- Data (downloaded by scripts/download_data.py) ----------
+data/*
+!data/.gitkeep
+!data/README.md
+
+# ---------- Results / large artifacts ----------
+results/*
+!results/.gitkeep
+# keep small summary tables if you want them versioned
+!results/*.md
+!results/*.csv
+
+# Video / embedding / model files anywhere
+*.mp4
+*.avi
+*.mkv
+*.webm
+*.zip
+*.tar
+*.tar.gz
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.h5
+*.pkl
+*.parquet
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Secrets / API keys ----------
+.env
+.env.*
+!.env.example
+*.key
+secrets*.json
+
+# ---------- Caches / logs ----------
+.cache/
+hf_cache/
+wandb/
+logs/
+*.log
+
+# ---------- Editors / OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
