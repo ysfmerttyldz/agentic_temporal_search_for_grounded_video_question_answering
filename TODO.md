@@ -2,13 +2,13 @@
 
 Six-week plan. Owners are a suggestion: **YM** = Yusuf Mert, **YB** = Yavuz Bahadır.
 
-## Week 0 – Setup
+## Week 0 – Setup ✅
 
 - [x] Repo, folder structure, `.gitignore`
 - [x] `scripts/download_data.py`
 - [x] Annotations: NExT-QA, NExT-GQA, EgoSchema
 - [x] EgoSchema 500-subset videos
-- [ ] NExT-QA val/test videos (1570, also covers NExT-GQA) – downloading
+- [x] NExT-QA val/test videos (1570, also covers NExT-GQA)
 
 ## Week 1 – Data pipeline + proposal
 
