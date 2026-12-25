@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from src.agent.loop import keep_real_times, run_agent
+from src.agent.loop import TemporalSearchAgent, keep_real_times, run_agent
 from src.agent.scan import evidence_curves, run_scan
 from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
@@ -16,7 +16,7 @@ from src.eval.evidence import outside, random_window, spread, window
 from src.eval.metrics import estimate_cost, evaluate, iou_iop, paired_difference
 from src.models.vlm import Generation, MockVLM
 from src.parsing import parse_answer, parse_json, parse_relation, parse_segment
-from src.runner import run_id, run_method
+from src.runner import read_jsonl, run_id, run_method
 from src.video.frames import Video, uniform_times
 from src.video.retriever import MockRetriever, peak_segment, top_k_times
 
@@ -77,6 +77,7 @@ def test_video_and_sampling(sample):
 
 
 def test_top_k_keeps_a_gap():
+    assert top_k_times(np.arange(5.0), np.arange(5.0), 0) == []
     assert top_k_times(np.arange(5.0), np.array([0, 9, 8, 1, 7]), 2) == [1.0, 4.0]
 
 
@@ -90,6 +91,52 @@ def test_parsing():
     assert parse_segment("x", 20) is None
     assert parse_segment(["2.5s", "7 s"], 20) == [2.5, 7.0]
     assert parse_segment([None, 3], 20) is None
+
+
+def test_time_spans_that_are_not_json():
+    for text in ('{"answer": "A. x", "segment": [1.4 - 4.2]}', '[{"answer": "A", "segment": [1.4s, 4.2s]}]'):
+        reply = parse_json(text)
+        assert parse_answer(reply["answer"]) == 0 and parse_segment(reply["segment"], 20) == [1.4, 4.2]
+
+
+def test_relation_at_the_front_or_in_both_directions():
+    assert parse_relation("After sitting down, what does he do") == ("after", "sitting down", None)
+    assert parse_relation("what does he do before and after adding salt") is None
+
+
+def test_half_written_line_is_dropped(tmp_path):
+    f = tmp_path / "preds.jsonl"
+    f.write_text('{"qid": 1}\n{"qid": 2', encoding="utf-8")
+    assert read_jsonl(f) == [{"qid": 1}] and f.read_text(encoding="utf-8") == '{"qid": 1}\n'
+
+
+@pytest.mark.parametrize("how", ["padded", "inside", "choose", "grouped"])
+def test_judges_only_see_what_they_should(sample, cfg, how):
+    calls = []
+
+    class Spy:
+        def choose(self, content, labels):
+            calls.append((content, labels))
+            return [0.1] * (len(labels) - 1) + [0.9]
+
+    with Video(sample.video_path) as v:
+        a = TemporalSearchAgent(sample, v, Spy(), MockRetriever(), cfg)
+        a.cfg = {**a.cfg, "judge": how}
+        a.seen = {float(t): v.frame(t) for t in range(20)}
+        scores = a.judge(0, [[2.0, 6.0], [10.0, 14.0]])
+    times = [[float(x[2:-1]) for x in c if isinstance(x, str) and x.startswith("t=")] for c, _ in calls]
+    assert len(scores) == 2 and len(calls) == (2 if how in ("padded", "inside") else 1)
+    expected = {"padded": [[0, 1, 2, 3, 5, 6, 7, 8], [8, 9, 10, 11, 13, 14, 15, 16]],  # 9 frames, thinned to 8
+                "inside": [[2, 3, 4, 5, 6], [10, 11, 12, 13, 14]],
+                "choose": [list(range(20))], "grouped": [[2, 4, 6, 10, 12, 14]]}[how]
+    assert times == expected
+
+
+def test_new_answer_does_not_inherit_old_evidence(sample, cfg):
+    cfg["agent"] |= {"max_steps": 2, "score_segments": False}
+    p = agent(sample, cfg, ['{"action": "zoom", "t0": 10, "t1": 14}', '{"action": "answer", "answer": "A", "segment": [1, 6]}'],
+              [[0.4, 0.2, 0.2, 0.1, 0.1], [0.1, 0.6, 0.1, 0.1, 0.1]])
+    assert (p.stop, p.answer, p.segment) == ("budget", 1, [10, 14])
 
 
 def test_parse_relation():

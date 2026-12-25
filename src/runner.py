@@ -55,7 +55,15 @@ def run_id(method: str, cfg: dict, label: str | None = None) -> str:
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    """All complete lines. A process that was stopped while writing can leave half a line at the end; it is cut off,
+    so that the question runs again and new lines start on a line of their own."""
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    if text and not text.endswith("\n"):
+        text = text[:text.rfind("\n") + 1]
+        path.write_text(text, encoding="utf-8")
+    return [json.loads(x) for x in text.splitlines()]
 
 
 def run_method(method: str, samples: list[Sample], vlm, retriever, cfg: dict,
@@ -64,20 +72,27 @@ def run_method(method: str, samples: list[Sample], vlm, retriever, cfg: dict,
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     done = {r["qid"]: r for r in read_jsonl(out / "preds.jsonl")}
+    read_jsonl(out / "traces.jsonl")  # repairs a half-written last line
 
     with open(out / "preds.jsonl", "a", encoding="utf-8") as preds, \
             open(out / "traces.jsonl", "a", encoding="utf-8") as traces:
         for s in tqdm([s for s in samples if s.qid not in done], desc=label or method):
             meter = Meter(vlm)
-            start = time.perf_counter()
+            index_start = time.perf_counter()
+            if retriever is not None:  # SigLIP reads every video once; the result is cached and timed separately
+                with Video(s.video_path, cfg["model"]["frame_size"]) as video:
+                    retriever.index(video)
+            index_seconds = time.perf_counter() - index_start
             reset_peak_memory()
+            start = time.perf_counter()
             with Video(s.video_path, cfg["model"]["frame_size"]) as video:
                 p = METHODS[method](s, video, meter, cfg, retriever)
             done[s.qid] = {"qid": s.qid, "qtype": s.qtype, "answer": s.answer, "prediction": p.answer,
                            "segments": s.segments, "pred_segment": p.segment, "n_frames": p.n_frames,
                            "stop": p.stop, **meter.usage,
-                           # includes video decoding and search, but not the cached SigLIP index
-                           "total_seconds": time.perf_counter() - start, "peak_gpu_gb": peak_memory_gb()}
+                           # includes video decoding and search, but not the SigLIP index of the video
+                           "total_seconds": time.perf_counter() - start, "peak_gpu_gb": peak_memory_gb(),
+                           "index_seconds": index_seconds}  # close to 0 when the index was cached
             traces.write(json.dumps({"qid": s.qid, "trace": p.trace}) + "\n")
             preds.write(json.dumps(done[s.qid]) + "\n")
             traces.flush(), preds.flush()

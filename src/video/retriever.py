@@ -13,6 +13,8 @@ from src.video.frames import Video
 def top_k_times(times: np.ndarray, scores: np.ndarray, k: int, min_gap: float = 1.5) -> list[float]:
     """Best k timestamps, at least min_gap seconds apart, in chronological order."""
     picked: list[float] = []
+    if k <= 0:
+        return picked
     for i in np.argsort(-scores):
         if all(abs(times[i] - p) >= min_gap for p in picked):
             picked.append(float(times[i]))
@@ -68,7 +70,9 @@ class SiglipRetriever:
                                       **self.processor(images=images, return_tensors="pt")))
         feats = np.concatenate(feats)
         path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(path, times=times, feats=feats)
+        part = path.with_suffix(".part.npz")  # a stopped run must not leave half a file behind
+        np.savez(part, times=times, feats=feats)
+        part.replace(path)
         return times, feats
 
     def scores(self, video: Video, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
@@ -81,6 +85,9 @@ class SiglipRetriever:
 
 class MockRetriever:
     """Deterministic pseudo-random scores. For tests only."""
+
+    def index(self, video: Video) -> None:
+        """Nothing to compute."""
 
     def scores(self, video: Video, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
         times = np.arange(0, video.duration, 1.0)

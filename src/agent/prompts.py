@@ -49,6 +49,19 @@ Answer: {answer}
 
 Do the frames from {t0:.1f}s to {t1:.1f}s show the moment that supports this answer? Reply with Yes or No only."""
 
+CHECK_INSIDE = """Question: {question}?
+Answer: {answer}
+
+Is this moment visible in the images? Reply with Yes or No only."""
+
+CHOOSE_SEGMENT = """The images are frames of one video, each preceded by its timestamp.
+Question: {question}?
+Answer: {answer}
+
+Which time span shows the moment that supports this answer?
+{spans}
+Reply with the letter only."""
+
 # Only used by the `verbal_confidence` ablation: the model states its own confidence.
 VERIFIER = """ROLE: verifier
 The images are the evidence frames of a video of {duration:.0f} seconds, each preceded by its timestamp.

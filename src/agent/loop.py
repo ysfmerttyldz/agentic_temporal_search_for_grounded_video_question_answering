@@ -22,6 +22,7 @@ Stopping rule (first one that applies):
 from __future__ import annotations
 
 import re
+from string import ascii_uppercase
 
 import numpy as np
 
@@ -133,11 +134,13 @@ class TemporalSearchAgent:
             query = str(plan["query"])
             # The question keeps the context, the query names the action (as in DiffGround).
             times, scores = self.retriever.scores(self.video, [self.sample.question, query])
-            self.candidates += [peak_segment(times, scores, t)
-                                for t in top_k_times(times, scores, self.cfg["top_k"])]
             # Look only at moments that were not seen yet, so a repeated query still brings new frames.
             new = np.array([all(abs(t - s) >= 0.5 for s in self.seen) for t in times])
-            self.observe(f"search '{query}'", top_k_times(times[new], scores[new], self.cfg["top_k"]))
+            hits = top_k_times(times[new], scores[new], self.cfg["top_k"])
+            # The best moments are candidates even if they were seen before, and so is every new frame.
+            best = top_k_times(times, scores, self.cfg["top_k"])
+            self.candidates += [peak_segment(times, scores, t) for t in sorted({*best, *hits})]
+            self.observe(f"search '{query}'", hits)
         elif action == "zoom" and (seg := parse_segment([plan.get("t0"), plan.get("t1")], self.video.duration)):
             n = max(1, min(self.cfg["zoom_frames"], self.frames_left))
             self.candidates.append(seg)
@@ -176,12 +179,38 @@ class TemporalSearchAgent:
         self.trace.append({"step": "verify", "times": list(frames), "raw": str(text), **check})
         return {**check, "segment": segment, "hint": hint}
 
-    def ground(self, answer: int | None, proposed: list[float] | None) -> list[float]:
-        """Pick the evidence segment by the probability of "Yes" (idea of VideoMind's verifier).
+    def judge(self, answer: int, spans: list[list[float]]) -> list[float]:
+        """How well does each span show the evidence for the answer? Uses only frames that were already seen.
 
-        Candidates are the planner's segment, zoomed spans and peaks of the search scores. Each is
-        judged on the seen frames inside the segment widened by 50 % on both sides.
+        padded   one yes/no question per span, with the frames around it (idea of VideoMind's verifier)
+        inside   one yes/no question per span, with only the frames inside it
+        choose   all frames in one call: which of these spans?
+        grouped  one call, at most 3 frames per span, shown span by span
         """
+        how, question, option = self.cfg["judge"], self.sample.question, self.sample.options[answer]
+        if how in ("padded", "inside"):
+            scores = []
+            for t0, t1 in spans:
+                pad = (t1 - t0) / 2 if how == "padded" else 0
+                prompt = (prompts.CHECK_SEGMENT.format(question=self.sample.prompt(), answer=option, t0=t0, t1=t1)
+                          if how == "padded" else prompts.CHECK_INSIDE.format(question=question, answer=option))
+                scores.append(self.vlm.choose(with_timestamps(self.seen_in(t0 - pad, t1 + pad)) + [prompt],
+                                              ["Yes", "No"])[0])
+            return scores
+        names = ascii_uppercase[:len(spans)]
+        text = [f"{n}. {t0:.1f}s to {t1:.1f}s" for n, (t0, t1) in zip(names, spans)]
+        if how == "choose":
+            content = with_timestamps(self.seen)
+        elif how == "grouped":
+            content = [x for line, span in zip(text, spans)
+                       for x in (f"Time span {line}", *with_timestamps(self.seen_in(*span, limit=3)))]
+        else:
+            raise ValueError(f"unknown judge: {how}")
+        return self.vlm.choose(content + [prompts.CHOOSE_SEGMENT.format(
+            question=question, answer=option, spans="\n".join(text))], list(names))
+
+    def ground(self, answer: int | None, proposed: list[float] | None) -> list[float]:
+        """Pick the evidence among the planner's segment, zoomed spans, spans next to the event and search peaks."""
         fallback = parse_segment([min(self.last_times), max(self.last_times)], self.video.duration)
         candidates = ([proposed] if proposed else []) + self.candidates[::-1]  # latest first
         unique = []
@@ -189,13 +218,9 @@ class TemporalSearchAgent:
             if c not in unique and self.seen_in(*c):
                 unique.append(c)
         if not self.cfg["score_segments"] or answer is None or len(unique) < 2:
-            return proposed or (unique[0] if unique else fallback)
-        scores = []
-        for t0, t1 in unique[:self.cfg["max_candidates"]]:
-            pad = (t1 - t0) / 2
-            frames = with_timestamps(self.seen_in(t0 - pad, t1 + pad))
-            scores.append(self.vlm.choose(frames + [prompts.CHECK_SEGMENT.format(
-                question=self.sample.prompt(), answer=self.sample.options[answer], t0=t0, t1=t1)], ["Yes", "No"])[0])
+            return unique[0] if unique else fallback  # never a span without a seen frame
+        unique = unique[:self.cfg["max_candidates"]]
+        scores = self.judge(answer, unique)
         best = max(range(len(scores)), key=scores.__getitem__)
         self.trace.append({"step": "ground", "raw": str([[c, round(p, 3)] for c, p in zip(unique, scores)])})
         return unique[best]
@@ -260,7 +285,9 @@ class TemporalSearchAgent:
         final = self.verify(None)
         if final["answer"] is None and last:
             final = last
-        return self.finish(final["answer"], last["segment"] if last else None, "budget")
+        # The earlier segment was evidence for the earlier answer. A new answer needs its own.
+        same = last is not None and last["answer"] == final["answer"]
+        return self.finish(final["answer"], last["segment"] if same else None, "budget")
 
 
 def run_agent(sample: Sample, video: Video, vlm, cfg: dict, retriever=None) -> Prediction:

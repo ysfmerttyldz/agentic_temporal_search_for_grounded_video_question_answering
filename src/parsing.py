@@ -8,8 +8,15 @@ import re
 from src.data.samples import LETTERS
 
 
+SPAN = re.compile(r"\[\s*(\d+(?:\.\d+)?)\s*s?\s*(?:,|-|\u2013|to)\s*(\d+(?:\.\d+)?)\s*s?\s*\]")
+
+
 def parse_json(text: str) -> dict:
-    """First JSON object found in the text, or {} if there is none."""
+    """First JSON object found in the text, or {} if there is none.
+
+    Time spans such as [1.4 - 4.2] or [1.4s, 4.2s] are not valid JSON but clearly meant, so they are repaired.
+    """
+    text = SPAN.sub(r"[\1, \2]", text)
     decoder = json.JSONDecoder()
     for m in re.finditer(r"\{", text):
         try:
@@ -42,6 +49,10 @@ def parse_relation(question: str) -> tuple[str, str, float | None] | None:
     if not m:
         return None
     event, where = m.group(2), None
+    if re.match(r"(and|or)\b", event, re.IGNORECASE):  # "before and after": there is no single direction
+        return None
+    if not question[:m.start()].strip():  # "After sitting down, what did he do": the event ends at the comma
+        event = event.split(",")[0]
     if p := POSITION.search(event):
         where = {"start": 0.0, "beginning": 0.0, "middle": 0.5, "end": 1.0}[p.group(1).lower()]
         event = event[:p.start()] or event

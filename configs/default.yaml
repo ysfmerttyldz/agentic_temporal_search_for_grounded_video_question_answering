@@ -58,6 +58,7 @@ agent:
   use_search: true
   use_verify: true
   score_segments: true    # judge candidate segments; false = trust the planner's segment
+  judge: padded           # padded | inside | choose | grouped, see TemporalSearchAgent.judge (choose on val)
   verbal_confidence: false # true = the model states its own confidence instead of option probabilities
 
 # Each entry overrides keys of `agent`. Run with: scripts/run.py --method agent --ablation NAME
