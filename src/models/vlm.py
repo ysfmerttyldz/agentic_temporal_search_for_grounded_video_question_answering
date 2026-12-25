@@ -70,6 +70,24 @@ def _read_weights_without_mapping() -> None:
         modeling_utils.safe_open = open_unmapped
 
 
+def _encode_images_in_groups(model, size: int = 16) -> None:
+    """Run the vision encoder on a few images at a time. Images do not attend to each other there, so the
+    result is the same, but 128 frames at once do not fit on a 12 GB card."""
+    encode = model.get_image_features
+
+    def grouped(pixel_values, image_grid_thw=None, **kwargs):
+        out, features, start = None, [], 0
+        for grid in image_grid_thw.split(size):
+            end = start + int(grid.prod(-1).sum())
+            out = encode(pixel_values[start:end], grid, **kwargs)
+            features += list(out.pooler_output)
+            start = end
+        out.pooler_output = tuple(features)
+        return out
+
+    model.get_image_features = grouped
+
+
 class QwenVLM:
     """Local Hugging Face VLM (Qwen2.5-VL by default). Greedy decoding, so runs are repeatable."""
 
@@ -88,6 +106,7 @@ class QwenVLM:
             quant["llm_int8_skip_modules"] = [*(quant.get("llm_int8_skip_modules") or []), "model.visual"]
         self.model = AutoModelForImageTextToText.from_pretrained(
             name, revision=revision, config=config, dtype="auto", device_map="auto").eval()
+        _encode_images_in_groups(self.model.model)
         broken = [n for n, m in self.model.named_modules()
                   if type(m).__name__ == "Linear4bit" and getattr(m.weight, "quant_state", None) is None]
         assert not broken, f"4-bit layers without quantized weights: {broken[:3]}"
