@@ -12,6 +12,7 @@ from src.agent.scan import evidence_curves, run_scan
 from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
+from src.eval.evidence import outside, random_window, spread, window
 from src.eval.metrics import estimate_cost, evaluate, iou_iop, paired_difference
 from src.models.vlm import Generation, MockVLM
 from src.parsing import parse_answer, parse_json, parse_relation, parse_segment
@@ -185,11 +186,25 @@ def test_baseline_variants_pick_their_frames(sample, cfg):
         with Video(sample.video_path) as v:
             c = apply_ablation(cfg, name)["baseline"]
             times[name] = pick_times(sample, v, MockRetriever(), c["frames"], c["n_frames"])
-        assert len(set(times[name])) == (20 if name.startswith("dense") else 16)  # the video has 20 seconds
+        assert len(set(times[name])) == (20 if name.startswith("dense") else c["n_frames"])  # the video has 20 seconds
     assert all(2 <= t <= 7 for t in times["oracle_16"])  # the true segment is 2-7 s
     ts, scores = MockRetriever().scores(v, [sample.question])
     left_out = [x for t, x in zip(ts, scores) if t not in times["siglip_16"]]
     assert min(x for t, x in zip(ts, scores) if t in times["siglip_16"]) >= max(left_out)
+
+
+def test_evidence_test_separates_shown_and_removed():
+    shown = [window([18.0, 19.0], 20.0, 5.0)]
+    assert shown == [[15.0, 20.0]] and window(None, 20.0, 5.0) == [7.5, 12.5]
+    assert window([0, 1], 6.0, 5.0) == [0.0, 3.0]  # something must be left of a short video
+    assert outside([[2, 7], [5, 9], [12, 20]], 20.0) == [[0.0, 2], [9, 12]]
+    for spans in (shown, [[2.0, 3.0], [8.0, 12.0]]):
+        only, without = spread(spans, 16), spread(outside(spans, 20.0), 16)
+        assert len(only) == len(without) == 16
+        assert all(any(a <= t <= b for a, b in spans) for t in only)
+        assert not any(a < t < b for a, b in spans for t in without)
+    assert spread(outside([[0, 20.0]], 20.0), 16) == []
+    assert random_window("v1_0", 20.0, 5.0, 42) == random_window("v1_0", 20.0, 5.0, 42)
 
 
 def test_no_planner_runs_fixed_steps(sample, cfg):

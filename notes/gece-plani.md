@@ -35,10 +35,28 @@
 | 3 | **`scan`, seçilen ayarla** | val, **yeni 200 soru** | Kazanç hiç bakılmamış videolarda da var mı? |
 | 4 | `baseline`, `dense_1fps`, `no_planner` | aynı yeni 200 | 3. satırın rakipleri |
 | 5 | `scan_no_event`, `agent` (hibrit) | val, ayar soruları | Olay ve sıralama ne katıyor? Planlayıcı sabit adımlardan sonra yararlı mı? |
+| 5b | **Kanıtı çıkarma deneyi** (`scripts/evidence_test.py`) | yeni 200 sorunun ilk 100'ü | Cevap gösterilen kanıta gerçekten dayanıyor mu? |
+| 5c | `uniform_8` | val, ayar soruları | Çok az kareyle ne kadar kaybediliyor? |
 | 6 | `blind` ve bütün baseline'lar | test, 300 soru | Rapordaki baseline sayıları |
 | 7 | `blind`, `baseline`, `dense_1fps` | EgoSchema, 200 soru | İkinci veri seti, 3 dakikalık videolar |
 
 `scan_no_loop` ve `scan_ground_only` ayrıca çalıştırılmıyor, `scan` kayıtlarından birebir hesaplanabiliyor. Sıra önceliğe göre, sonu gündüze sarkabilir.
+
+## Kanıtı çıkarma deneyi nasıl çalışıyor?
+
+Aynı model her soruyu 16 kareyle yeniden cevaplıyor, yöntemin kendisi tekrar çalışmıyor:
+
+| Koşul | Model ne görüyor? |
+|---|---|
+| Videonun tamamı | 16 eşit aralıklı kare |
+| Yalnızca kanıt | Yöntemin gösterdiği 5 saniye |
+| Kanıtsız video | O 5 saniye çıkarılmış video |
+| Rastgele bölüm, yalnızca / çıkarılmış | Kontrol: aynı uzunlukta rastgele bir bölüm |
+| Doğru kanıt, yalnızca / çıkarılmış | Üst sınır: insanların işaretlediği aralık, kendi uzunluğunda |
+
+Kanıt işe yarıyorsa gösterildiğinde rastgele bölümden daha çok kazandırmalı, çıkarıldığında daha çok kaybettirmeli. Bütün kanıtlar 5 saniyeye eşitleniyor (10 saniyeden kısa videolarda videonun yarısına), yoksa uzun aralık veren yöntem haksız kazanır.
+
+Sınırları: Cevaplayan model, videosuz da soruların yarısını biliyor. Bu yüzden kanıtı çıkarmak doğruluğu az düşürebilir. Deney, cevabın kanıta **bağlı olduğunu** gösterir, modelin iç nedenini kanıtlamaz. `scan` sonuçları gelince aynı deneye eklenecek.
 
 ## Kendimizi kandırmamak için kurallar
 

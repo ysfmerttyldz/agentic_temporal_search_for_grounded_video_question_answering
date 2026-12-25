@@ -92,5 +92,5 @@ Kanıtı çıkarıp yeniden sorma deneyi (zaman kalırsa), farklı pencere uzunl
 
 - **Zaten var veya kuyrukta:** videoyu görmeden, 16 ve 32 kare, SigLIP, sabit adımlı arama, ajan, üst sınır, araç ablation'ları, maliyet, video bazlı güven aralıkları, çoklu hipotez araması (tarama ajanı).
 - **Hemen yapıldı (GPU'suz):** kanıt oranı ve video uzunluğu analizi (17. bulgu), cevap/kanıt hata tablosu (18. bulgu).
-- **Eklemeye değer:** kanıtı çıkarma deneyi, 8 karelik baseline.
+- **Eklendi, kuyrukta:** kanıtı çıkarma deneyi, 8 karelik baseline.
 - **Yapılmayacak:** 64 karelik tam bütçe tablosu, dört farklı durma kuralı, altı arama sorgusu, yeni modeller, 1.000 soruluk test, yeni başlık. Süre yetmez ve ana sorumuzu değiştirmez.

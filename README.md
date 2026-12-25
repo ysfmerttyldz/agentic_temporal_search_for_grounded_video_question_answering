@@ -59,6 +59,7 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 | Method | What it shows |
 |---|---|
 | `dense_1fps` | The VLM sees the whole video, one frame per second (at most 96 frames) |
+| `uniform_8` | How much is lost with a very small budget? |
 | `uniform_16` | A single pass with about as many frames as the agent really uses |
 | `siglip_16` | Retrieval without an agent: the 16 frames most similar to the question |
 | `scan` (method) | Yes/no question for every short clip, then test the most likely answers one by one |
@@ -124,6 +125,7 @@ python scripts/run.py --method blind        # control without frames
 python scripts/run.py --method baseline
 python scripts/run.py --method baseline --ablation siglip_16
 python scripts/run.py --method agent
+python scripts/evidence_test.py --runs baseline agent_no_planner  # does the answer depend on the evidence?
 python scripts/run.py --method agent --ablation no_search  # see configs/default.yaml for all
 ```
 
