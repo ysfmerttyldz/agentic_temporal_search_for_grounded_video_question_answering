@@ -78,6 +78,7 @@ src/
   eval/           QA and grounding metrics, cost estimate
   runner.py       runs a method, saves predictions and traces, resumes after a stop
 docs/         RESEARCH.md            literature, published numbers and design decisions
+notes/        working notes in Turkish: decisions, experiment log, grading lessons
 tests/        fast tests without dataset, GPU or model download
 data/         datasets (git-ignored, see data/README.md)
 results/      runs/<run_id>/{config.yaml, preds.jsonl, traces.jsonl, metrics.json} (git-ignored)
