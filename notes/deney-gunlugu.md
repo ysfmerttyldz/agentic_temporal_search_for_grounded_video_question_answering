@@ -45,9 +45,33 @@ VLM kullanmadan, yalnızca SigLIP2 ile: olay aranıyor, bulunan anın yanındaki
 - "Üç adaydan en iyisi" bir üst sınır. Ona ancak doğru aday her seferinde seçilirse ulaşılır.
 - Üç adaydan en iyisinde pencere 3 saniyeden 10 saniyeye uzadıkça IoP ≥ 0,5 oranı %58'den %37'ye düşüyor, IoU ≥ 0,3 oranı ise %48'den yaklaşık %55'e çıkıyor. 5 saniyeyi ara değer olarak seçtik, 5 saniyenin kendisini ayrıca ölçmedik.
 
-## 4. Önce/sonra karşılaştırması: 100 soru
+## 4. Genel ajan: 100 soru, bütün soru türleri
 
-Yeni ajan, araçsız ajan, baseline ve kontrol aynı sorularda. **25 Aralık akşamı sırada, sonuç henüz yok.**
+Önce/sonra aracı olmayan ajan.
+
+| Yöntem | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Süre/soru |
+|---|---|---|---|---|---|---|---|
+| Kontrol | 42,0 | 10,0 | 1,0 | 31,6 | 4,7 | 0 | 0,1 sn |
+| Baseline | 66,0 | 24,0 | 15,0 | 34,9 | 17,6 | 32 | 7,8 sn |
+| Genel ajan | 67,0 | 25,0 | 21,0 | 35,9 | 20,2 | 13,3 | 26,5 sn |
+
+Ajan eksi baseline, %95 güven aralığı:
+
+| Ölçü | Fark | Aralık |
+|---|---|---|
+| Acc | +1,0 | −7 ile +9 |
+| Acc@GQA | +1,0 | −9 ile +11 |
+| Acc@GQA (IoU) | +6,0 | −4 ile +16 |
+
+- **Genel ajanın baseline'dan iyi olduğunu gösteremiyoruz.** 30 sorudaki 6,7 puanlık Acc@GQA farkı 100 soruda 1 puana indi. Az soruyla sonuç çıkarmamak gerektiğinin iyi bir örneği.
+- Zamansal sorularda (43 soru) ajan önde görünüyor: Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca doğrulanmalı.
+- Ajan 3,4 kat yavaş.
+- **Aralık seçimi hâlâ en zayıf halka:** aralık puanlanan 82 sorunun 56'sında doğru aralık adaylar arasındaydı, 29'unda seçildi.
+- Kontrolün Acc@GQA'sının 10,0 olması, videonun ortasını göstermenin bile bazen tuttuğunu gösteriyor. IoU ölçüsünde bu etki neredeyse yok (1,0), bu yüzden iki ölçüyü birlikte veriyoruz.
+
+## 5. Önce/sonra karşılaştırması: 100 soru
+
+Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aralıklı 16 kare, doğru kanıt (üst sınır) ve kontrol, hepsi aynı sorularda. **25 Aralık gecesi çalışıyor, sonuç henüz yok.** İlk deneme bellek hatasıyla durdu, aşağıya bakın.
 
 ## Bulunan hatalar ve düzeltmeler
 
@@ -58,6 +82,7 @@ Yeni ajan, araçsız ajan, baseline ve kontrol aynı sorularda. **25 Aralık ak�
 | Ajan araç kullanmadan cevaplıyordu | Arama yapmayan bir ajan | Yeni kanıt toplamadan cevap verilemiyor |
 | Gözlemci, gösterilmeyen zamanlar için not uyduruyordu | Yanlış notlar | Uydurma zamanlı satırlar atılıyor |
 | "28.6s" biçimindeki süreler okunamıyordu | 24 yakınlaştırmanın 20'si reddedildi | Birimli süreler de okunuyor |
+| Model yüklenirken sanal bellek bitiyordu (C: diski dolu olduğu için Windows disk belleğini büyütemedi) | Python hata vermeden çöktü, bir gece koşusu başlamadan durdu | Ağırlıklar dosya belleğe eşlenmeden okunuyor, koşu çökerse kaldığı yerden devam ediyor |
 | Tekrarlanan arama yeni kare getirmiyordu | Boşa giden adımlar | Daha önce görülen anlar atlanıyor |
 
 Zaman uydurma, araçsız cevap ve reddedilen yakınlaştırmalar raporun tartışma bölümünde kullanılabilir: küçük bir modelle ajan kurarken karşılaşılan gerçek sorunlar bunlar.
