@@ -124,3 +124,22 @@ Sabit yöntemde seçici, ilk adayı almaktan da iyi: Acc@GQA 32'ye 28, fark +4,0
 | Tarama: yakın bakış bütün şıkları güncelliyor | evet | | kayıtlardan hesaplanabilir, karşılaştırılacak |
 
 "Tek soruda karşılaştır" denememizde (Acc@GQA 30) model bütün kareleri birlikte gördü. Kareleri adaylara göre gruplama önerisi henüz denenmedi.
+
+## Düzeltilen hatalar (26 Aralık, 02.20)
+
+Dış incelemedekiler:
+
+- Aramada bakılan her kare artık kanıt adayı.
+- Görülmemiş bir aralık artık sonuç olarak dönmüyor.
+- Son cevap değişirse eski cevabın kanıtı öne alınmıyor.
+- `top_k_times` sıfır kare istenince bütün kareleri döndürüyordu.
+- Seçicinin dört biçimi var (`agent.judge`): `padded` (eski), `inside`, `choose`, `grouped`. Hangisinin kullanılacağına `scripts/compare_judges.py` ile val üzerinde karar verilecek.
+
+Kendi taramamızda bulunanlar:
+
+- **`[1.4 - 4.2]` biçimindeki aralıklar okunmuyordu**, baseline'ın doğruluğu 3 puan düşük görünüyordu.
+- SigLIP dizinini ilk kez çıkarma süresi soru süresine ekleniyordu. Artık ayrı kaydediliyor (`index_seconds`).
+- Koşu yarıda kesilirse yarım kalan satır, devam ederken dosyayı bozabiliyordu.
+- "before and after" ve "After X, what..." biçimindeki sorularda olay yanlış ayrılıyordu. NExT-GQA'nın önce/sonra sorularında yok, EgoSchema'da 500 soruda en çok 11.
+
+Ayrıca bu gecenin 800 sorusunun videoları tek tek açıldı: bozuk video yok, videonun dışına taşan etiket yok.

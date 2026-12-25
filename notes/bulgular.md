@@ -2,6 +2,16 @@
 
 **Son güncelleme:** 26 Aralık 2026, 02.05. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
+> **Düzeltme (26 Aralık, 02.20).** Model aralığı bazen `[1.4 - 4.2]` diye yazıyor. Kod bunu okuyamıyor, doğru cevabı bile yanlış sayıyordu. Bu, yalnızca JSON yazan yöntemleri, yani **baseline'ları** etkiliyordu. Kayıtlı cevaplar yeniden puanlandı:
+>
+> | Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) |
+> |---|---|---|---|
+> | Baseline (32 kare) | 71 → **74** | 28 → **29** | 8 → **9** |
+> | Eşit aralıklı 16 kare | 72 → **74** | 24 | 13 |
+> | SigLIP ile 16 kare | 74 | 25 | 10 |
+>
+> Sabit adımlının baseline'a farkı artık: doğruluk +1 (−7 ile +9), Acc@GQA +3 (−5 ile +12). 5 saniyeye eşitken Acc@GQA (IoU) farkı +1 (−8 ile +10). 60 saniyeden uzun videolarda Acc@GQA 37'ye 13, fark +23 (+10 ile +39), yani 17. bulgu duruyor. **Aşağıdaki tablolar düzeltmeden önceki sayılarla yazıldı.**
+
 > **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
 ## Oldukça sağlam olanlar

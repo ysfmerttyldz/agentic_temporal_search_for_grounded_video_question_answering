@@ -28,19 +28,20 @@
 
 ## Deney sırası
 
+Kuyruk 02.05'te boşaltıldı, hatalar düzeltildikten sonra 02.17'de bu sırayla yeniden başlatıldı.
+
 | Sıra | Deney | Veri | Cevapladığı soru |
 |---|---|---|---|
-| 1 | Keşif: 12 farklı soruyla klip eğrileri | val, ayar soruları (100) | Hangi soru cümlesi ve hangi birleştirme kuralı kanıtı buluyor? |
-| 2 | `scan`, `dense_1fps` | aynı 100 | Baseline'ı ve videonun tamamını görmeyi geçiyor mu? |
-| 3 | **`scan`, seçilen ayarla** | val, **yeni 200 soru** | Kazanç hiç bakılmamış videolarda da var mı? |
-| 4 | `baseline`, `dense_1fps`, `no_planner` | aynı yeni 200 | 3. satırın rakipleri |
-| 5 | `scan_no_event`, `agent` (hibrit) | val, ayar soruları | Olay ve sıralama ne katıyor? Planlayıcı sabit adımlardan sonra yararlı mı? |
-| 5b | **Kanıtı çıkarma deneyi** (`scripts/evidence_test.py`) | yeni 200 sorunun ilk 100'ü | Cevap gösterilen kanıta gerçekten dayanıyor mu? |
-| 5c | `uniform_8` | val, ayar soruları | Çok az kareyle ne kadar kaybediliyor? |
+| 0 | Gerçek modelle kontrol | birkaç soru | Düzeltilmiş kod çalışıyor mu, en uzun videolar belleğe sığıyor mu? |
+| 1 | Dört kanıt seçici | val, ayar soruları (100), iki ajan koşusu | Hangi seçici kanıtı en iyi buluyor? |
+| 2 | Klip eğrileri, `scan`, `dense_1fps` | aynı 100 | Tarama ajanı videonun tamamını görmeyi geçiyor mu? |
+| 3 | `baseline`, `dense_1fps`, `no_planner` ve **ayarları seçilmiş `scan`** | val, **yeni 200 soru** | Kazanç hiç bakılmamış videolarda da var mı? H1 ve H2 burada sınanır |
+| 4 | Kanıtı çıkarma deneyi | yeni 200 sorunun ilk 100'ü | Cevap gösterilen kanıta dayanıyor mu? |
+| 5 | `agent` (hibrit), `planner_only`, `scan_no_event`, `uniform_8` | val, ayar soruları | Planlayıcı, olay bilgisi ve kare sayısı ne katıyor? |
 | 6 | `blind` ve bütün baseline'lar | test, 300 soru | Rapordaki baseline sayıları |
-| 7 | `blind`, `baseline`, `dense_1fps` | EgoSchema, 200 soru | İkinci veri seti, 3 dakikalık videolar |
+| 7 | `blind`, `baseline`, `dense_64` | EgoSchema, 200 soru | İkinci veri seti |
 
-`scan_no_loop` ve `scan_ground_only` ayrıca çalıştırılmıyor, `scan` kayıtlarından birebir hesaplanabiliyor. Sıra önceliğe göre, sonu gündüze sarkabilir.
+`scan_no_loop` ve `scan_ground_only`, `scan` kayıtlarından hesaplanıyor. Ajanlar test sorularında tasarım dondurulmadan çalışmayacak. Sonu gündüze sarkabilir.
 
 ## Kanıtı çıkarma deneyi nasıl çalışıyor?
 
