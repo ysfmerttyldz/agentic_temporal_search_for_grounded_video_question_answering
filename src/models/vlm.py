@@ -43,6 +43,25 @@ def _avoid_math_attention() -> None:
         sdpa_attention.use_gqa_in_sdpa = lambda *args, **kwargs: False
 
 
+def _read_weights_without_mapping() -> None:
+    """Windows only: read the checkpoint tensor by tensor instead of mapping the whole file.
+
+    A mapped checkpoint reserves its full size (6.4 GB) of virtual memory on top of the copy on the
+    GPU. When that runs out, Python crashes while loading without any error message.
+    """
+    import inspect
+    import os
+
+    from safetensors import safe_open
+    from transformers import modeling_utils
+
+    if os.name == "nt" and "backend" in inspect.getsource(modeling_utils.PreTrainedModel._load_pretrained_model):
+        def open_unmapped(*args, **kwargs):
+            return safe_open(*args, **{**kwargs, "backend": "pread"})
+
+        modeling_utils.safe_open = open_unmapped
+
+
 class QwenVLM:
     """Local Hugging Face VLM (Qwen2.5-VL by default). Greedy decoding, so runs are repeatable."""
 
@@ -50,6 +69,7 @@ class QwenVLM:
         from transformers import AutoConfig, AutoModelForImageTextToText, AutoProcessor
 
         _avoid_math_attention()
+        _read_weights_without_mapping()
         self.max_new_tokens = max_new_tokens
         self.processor = AutoProcessor.from_pretrained(name)
         config = AutoConfig.from_pretrained(name)
