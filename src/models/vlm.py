@@ -29,15 +29,40 @@ class Choice:
     output_tokens: int = 1
 
 
+def _avoid_math_attention() -> None:
+    """Keep attention memory low where PyTorch has no flash kernel (all Windows builds).
+
+    transformers passes grouped key/value heads straight to PyTorch. Without flash attention only the
+    "math" kernel accepts them, and it stores the full attention matrix: 32 frames then need 13 GB.
+    Repeating the heads first gives the same result and allows the memory-efficient kernel.
+    """
+    import torch
+    from transformers.integrations import sdpa_attention
+
+    if not torch.backends.cuda.is_flash_attention_available():
+        sdpa_attention.use_gqa_in_sdpa = lambda *args, **kwargs: False
+
+
 class QwenVLM:
     """Local Hugging Face VLM (Qwen2.5-VL by default). Greedy decoding, so runs are repeatable."""
 
     def __init__(self, name: str, max_new_tokens: int = 384):
-        from transformers import AutoModelForImageTextToText, AutoProcessor
+        from transformers import AutoConfig, AutoModelForImageTextToText, AutoProcessor
 
+        _avoid_math_attention()
         self.max_new_tokens = max_new_tokens
         self.processor = AutoProcessor.from_pretrained(name)
-        self.model = AutoModelForImageTextToText.from_pretrained(name, dtype="auto", device_map="auto").eval()
+        config = AutoConfig.from_pretrained(name)
+        quant = getattr(config, "quantization_config", None)
+        if quant:
+            # The vision encoder of the 4-bit checkpoint is stored unquantized under the name "visual".
+            # transformers 5 calls it "model.visual", so its skip list must name it that way too.
+            quant["llm_int8_skip_modules"] = [*(quant.get("llm_int8_skip_modules") or []), "model.visual"]
+        self.model = AutoModelForImageTextToText.from_pretrained(
+            name, config=config, dtype="auto", device_map="auto").eval()
+        broken = [n for n, m in self.model.named_modules()
+                  if type(m).__name__ == "Linear4bit" and getattr(m.weight, "quant_state", None) is None]
+        assert not broken, f"4-bit layers without quantized weights: {broken[:3]}"
 
     def _inputs(self, content: Content):
         parts = [{"type": "image", "image": c} if isinstance(c, Image.Image) else {"type": "text", "text": c}

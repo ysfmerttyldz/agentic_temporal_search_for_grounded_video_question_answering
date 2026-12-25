@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
-from src.agent.loop import run_agent
+from src.agent.loop import keep_real_times, run_agent
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
 from src.eval.metrics import estimate_cost, evaluate, iou_iop
@@ -97,17 +97,28 @@ def test_metrics():
 
 
 ANSWER = '{"action": "answer", "answer": "B", "segment": [1, 6]}'
+ZOOM = '{"action": "zoom", "t0": 1, "t1": 6}'
 
 
 def test_agent_stops_when_confident(sample, cfg):
-    p = agent(sample, cfg, [ANSWER], [[0.05, 0.05, 0.9, 0, 0]])
+    p = agent(sample, cfg, [ZOOM, ANSWER], [[0.05, 0.05, 0.9, 0, 0]])
     assert (p.stop, p.answer, p.segment) == ("confident", 2, [1, 6])
 
 
 def test_agent_stops_on_repeated_answer(sample, cfg):
-    p = agent(sample, cfg, [ANSWER, '{"action": "search", "query": "dog"}', ANSWER],
+    p = agent(sample, cfg, [ZOOM, ANSWER, '{"action": "search", "query": "dog"}', ANSWER],
               [[0.2, 0.4, 0.2, 0.1, 0.1]] * 2)
     assert (p.stop, p.answer) == ("repeated", 1)
+
+
+def test_early_answer_becomes_a_zoom(sample, cfg):
+    p = agent(sample, cfg, [ANSWER, ANSWER], [[0, 1, 0, 0, 0]])
+    assert [t["step"] for t in p.trace][:4] == ["coarse look", "plan", "zoom 1.0-6.0s", "plan"]
+    assert (p.stop, p.n_frames) == ("confident", 14)
+
+
+def test_invented_timestamps_are_dropped():
+    assert keep_real_times("t=2.5s: a dog\nt=9.0s: a cat", [2.54]) == "t=2.5s: a dog"
 
 
 def test_agent_respects_budget_and_survives_garbage(sample, cfg):
@@ -121,9 +132,9 @@ def test_agent_respects_budget_and_survives_garbage(sample, cfg):
 
 
 def test_ablations(sample, cfg):
-    p = agent(sample, apply_ablation(cfg, "no_verify"), [ANSWER], [])
+    p = agent(sample, apply_ablation(cfg, "no_verify"), [ZOOM, ANSWER], [])
     assert (p.stop, p.answer) == ("planner", 1)
-    p = agent(sample, apply_ablation(cfg, "no_search"), ['{"action": "search", "query": "x"}', ANSWER],
+    p = agent(sample, apply_ablation(cfg, "no_search"), ['{"action": "search", "query": "x"}', ZOOM, ANSWER],
               [[0, 1, 0, 0, 0]])
     assert p.trace[2]["step"] == "invalid_action"
 

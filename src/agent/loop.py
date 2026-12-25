@@ -1,5 +1,8 @@
 """Agentic temporal search: observe -> plan -> act -> verify, until confident or out of budget.
 
+The planner may only answer after a tool has returned new frames since the last verification, so
+every answer rests on evidence that was looked up for it.
+
 Stopping rule (first one that applies):
   confident  the probability of the verifier's option letter reaches the threshold
   repeated   the verifier gives the same answer twice in a row
@@ -9,6 +12,8 @@ Stopping rule (first one that applies):
 
 from __future__ import annotations
 
+import re
+
 from src.agent import prompts
 from src.data.samples import LETTERS, Sample
 from src.parsing import parse_answer, parse_float, parse_json, parse_segment
@@ -17,6 +22,17 @@ from src.video.frames import Video, uniform_times
 from src.video.retriever import peak_segment, top_k_times
 
 MAX_VERIFY_FRAMES = 8
+COARSE = "coarse look"
+
+
+def keep_real_times(text: str, times: list[float]) -> str:
+    """Drop lines about timestamps that were not shown. Small models tend to invent more of them."""
+    lines = []
+    for line in filter(None, (x.strip() for x in text.splitlines())):
+        m = re.search(r"t\s*=\s*(\d+(?:\.\d+)?)", line)
+        if m is None or any(abs(float(m.group(1)) - t) < 0.11 for t in times):
+            lines.append(line)
+    return "\n".join(lines) or "Nothing relevant described."
 
 
 class TemporalSearchAgent:
@@ -26,6 +42,7 @@ class TemporalSearchAgent:
         self.seen: dict[float, object] = {}     # timestamp -> image; its size is the budget used
         self.last_times: list[float] = []       # frames returned by the latest tool call
         self.candidates: list[list[float]] = [] # possible evidence segments found on the way
+        self.fresh = False                      # new targeted frames since the last verification?
         self.notes: list[str] = []
         self.trace: list[dict] = []
 
@@ -45,17 +62,21 @@ class TemporalSearchAgent:
         self.seen.update(frames)
         self.last_times = times
         text = self.vlm.generate(with_timestamps(frames)
-                                 + [prompts.OBSERVER.format(question=self.sample.prompt())])
-        self.notes.append(f"[{label}]\n{text.strip()}")
+                                 + [prompts.OBSERVER.format(question=self.sample.prompt(), times=", ".join(
+                                     f"t={t:.1f}s" for t in sorted(frames)))])
+        self.notes.append(f"[{label}]\n{keep_real_times(text, times)}")
+        self.fresh = label != COARSE
         self.trace.append({"step": label, "times": times, "raw": text})
 
     # ---- plan -------------------------------------------------------------------------------
     def plan(self, steps_left: int) -> dict:
-        tools = [prompts.TOOL_SEARCH] if self.cfg["use_search"] else []
+        tools = ([prompts.TOOL_SEARCH] if self.cfg["use_search"] else []) + [prompts.TOOL_ZOOM]
+        if self.fresh:
+            tools.append(prompts.TOOL_ANSWER)
         text = self.vlm.generate([prompts.PLANNER.format(
             duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes),
             frames_left=self.frames_left, steps_left=steps_left,
-            tools="\n".join(tools + [prompts.TOOL_ZOOM]))])
+            tools="\n".join(tools))])
         self.trace.append({"step": "plan", "raw": text})
         return parse_json(text)
 
@@ -87,7 +108,9 @@ class TemporalSearchAgent:
 
     def verify(self, segment: list[float] | None) -> dict:
         """Re-answer from the frames themselves. No new frames are used."""
-        frames = self.seen_in(*(segment or [0, self.video.duration])) or self.seen_in(0, self.video.duration)
+        t0, t1 = segment or [0, self.video.duration]
+        pad = (t1 - t0) / 2
+        frames = self.seen_in(t0 - pad, t1 + pad) or self.seen_in(0, self.video.duration)
         context = dict(duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes))
         if self.cfg["verbal_confidence"]:
             text = self.vlm.generate(with_timestamps(frames) + [prompts.VERIFIER.format(**context)])
@@ -133,16 +156,22 @@ class TemporalSearchAgent:
 
     # ---- loop -------------------------------------------------------------------------------
     def run(self) -> Prediction:
-        self.observe("coarse look", uniform_times(0, self.video.duration, self.cfg["coarse_frames"]))
+        self.observe(COARSE, uniform_times(0, self.video.duration, self.cfg["coarse_frames"]))
         last: dict | None = None
         for step in range(self.cfg["max_steps"]):
             plan = self.plan(self.cfg["max_steps"] - step)
+            if plan.get("action") == "answer" and not self.fresh and self.frames_left > 0:
+                # An answer needs evidence that was looked up for it. Without any, treat the
+                # proposed segment as a hypothesis and look at it closely first.
+                t0, t1 = parse_segment(plan.get("segment"), self.video.duration) or [0, self.video.duration]
+                plan = {"action": "zoom", "t0": t0, "t1": t1}
             if plan.get("action") != "answer":
                 if self.frames_left <= 0:
                     break
                 self.act(plan)
                 continue
             segment = parse_segment(plan.get("segment"), self.video.duration)
+            self.fresh = False
             if not self.cfg["use_verify"]:
                 return self.finish(parse_answer(plan.get("answer")), segment, "planner")
             check = self.verify(segment)

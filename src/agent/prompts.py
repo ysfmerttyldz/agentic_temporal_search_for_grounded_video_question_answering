@@ -4,8 +4,9 @@ OBSERVER = """ROLE: observer
 The images are frames of one video, each preceded by its timestamp.
 {question}
 
-For each timestamp write one short line describing what is visible that matters for the question.
-Describe only what you see. Do not answer the question."""
+Describe what is visible at each timestamp that matters for the question. Do not answer the question.
+Write exactly one short line for each of these timestamps, in the form "t=<time>s: <description>":
+{times}"""
 
 PLANNER = """ROLE: planner
 You answer a question about a video of {duration:.0f} seconds by searching it over time. You cannot see the video, only the notes below.
@@ -16,12 +17,14 @@ Notes so far:
 
 You may look at {frames_left} more frames and have {steps_left} steps left. Choose ONE action:
 {tools}
-- answer when the notes contain the evidence: {{"action": "answer", "answer": "<A-E>", "segment": [<start>, <end>]}}
-The segment is the time span in seconds that shows the evidence. Do not repeat an action.
+Do not repeat an action.
 Reply with JSON only."""
 
 TOOL_SEARCH = '- search(query): frames that best match a short description of a visible action: {"action": "search", "query": "<text>"}'
 TOOL_ZOOM = '- zoom(t0, t1): look closely at a time span: {"action": "zoom", "t0": <start>, "t1": <end>}'
+
+TOOL_ANSWER = """- answer when the notes contain the evidence: {"action": "answer", "answer": "<A-E>", "segment": [<start>, <end>]}
+  The segment is the time span in seconds that shows the evidence."""
 
 CHECK_ANSWER = """ROLE: verifier
 The images are frames of one video of {duration:.0f} seconds, each preceded by its timestamp.
