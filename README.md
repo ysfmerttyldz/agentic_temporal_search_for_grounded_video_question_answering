@@ -19,7 +19,10 @@ Question + 5 options
   │
   ├─► Coarse look: 8 uniform frames → observer notes
   │
-  └─► Planner loop (max 5 steps / 32 frames)
+  ├─► First steps: find the event, look right after / before it, verify
+  │     └─ stop if the answer is confident and the event was clearly visible
+  │
+  └─► Otherwise the planner loop (max 5 steps / 32 frames)
         │  actions:
         │   • follow(event)  → find the event, look right after / before it
         │   • search(query)  → SigLIP2 top-k timestamps
@@ -57,6 +60,7 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 |---|---|
 | `uniform_16` | A single pass with about as many frames as the agent really uses |
 | `siglip_16` | Retrieval without an agent: the 16 frames most similar to the question |
+| `planner_only` | The planner decides from the first step on |
 | `no_planner` | A fixed pipeline: find the event, look next to it, verify |
 | `oracle_16` | Upper bound: frames of the true evidence |
 

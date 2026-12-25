@@ -38,3 +38,41 @@ Yakın kareleri eleme, doğrulama adımı ve ablation'ı, yeni kanıt olmadan ce
 | Ayrıntılı kanıt hafızası (JSON) | Küçük modelin bunu güvenilir üretmesi şüpheli, denemedik |
 | AWQ model | Kullandığımız 4-bit model zaten 12 GB'a sığıyor |
 | Rastgele 32 kare | Kısa videolarda eşit aralıklı kareden farkı az |
+
+# İkinci dış inceleme
+
+**Tarih:** 26 Aralık 2026. Bu kez güncel `project-pipeline` dalına bakıldı.
+
+## Bulunan kod sorunları: dördü de doğruydu, düzeltildi
+
+| Sorun | Düzeltme |
+|---|---|
+| `no_verify`, bütçe bitince doğrulayıcıyı yine çağırıyordu | Artık planlayıcıdan zorunlu son cevap alınıyor |
+| `no_search`, `follow` içinde SigLIP'i kullanıyordu | Ayrı bir `no_retrieval` ablation'ı eklendi |
+| Koşu kimliği yalnızca bir klasörün koduna bakıyordu | Tahmini etkileyebilecek bütün kod, ayarlar ve model sürümü dahil |
+| Süre yalnızca model çağrılarını ölçüyordu | Soru başına toplam süre ve en yüksek GPU belleği de kaydediliyor. SigLIP indeksi önceden hesaplandığı için dahil değil |
+
+Bu ablation'lar henüz çalıştırılmamıştı, önceki sonuçlar etkilenmedi. Güven aralıkları artık video bazında hesaplanıyor.
+
+## Hibrit ajan: önce ara, gerektiğinde planla
+
+İncelemenin önerisi "doğrulayıcı eminse dur" idi. Sabit adımlı aramanın 100 val sorusundaki kayıtlarında ölçtük:
+
+| Doğrulayıcının güveni | Soru | Cevap doğru | Kanıt doğru (IoP ≥ 0,5) |
+|---|---|---|---|
+| 0,7'nin altında | 30 | %53 | %47 |
+| 0,7–0,9 | 19 | %68 | %42 |
+| 0,9 ve üstü | 51 | %90 | %35 |
+
+**Güven cevabın doğruluğunu gösteriyor, kanıtın doğruluğunu göstermiyor.** Bu yüzden ikinci bir koşul ekledik. Hangi işaretin kanıtı öngördüğüne de baktık (99 soru, IoU ≥ 0,3):
+
+| İşaret (ortancaya göre) | Üstünde | Altında |
+|---|---|---|
+| Adaylar arasındaki puan farkı | %39 | %38 |
+| Olayın karede görünme olasılığı | %46 | %31 |
+
+Puan farkı hiçbir şey söylemiyor. Olayın görünürlüğü zayıf ama işe yarar bir işaret, planlayıcı bu olasılık 0,5'in altındaysa da devreye giriyor. Bu karar aynı 100 soruya bakılarak verildi, bu yüzden **kullanılmamış val sorularında doğrulanmalı**.
+
+## Sonraya bıraktıklarımız
+
+Kanıtı çıkarıp yeniden sorma deneyi (zaman kalırsa), farklı pencere uzunlukları, kalibrasyon grafiği. Streamlit arayüzü ve başlık değişikliği planda yok.

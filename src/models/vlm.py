@@ -65,21 +65,21 @@ def _read_weights_without_mapping() -> None:
 class QwenVLM:
     """Local Hugging Face VLM (Qwen2.5-VL by default). Greedy decoding, so runs are repeatable."""
 
-    def __init__(self, name: str, max_new_tokens: int = 384):
+    def __init__(self, name: str, max_new_tokens: int = 384, revision: str | None = None):
         from transformers import AutoConfig, AutoModelForImageTextToText, AutoProcessor
 
         _avoid_math_attention()
         _read_weights_without_mapping()
         self.max_new_tokens = max_new_tokens
-        self.processor = AutoProcessor.from_pretrained(name)
-        config = AutoConfig.from_pretrained(name)
+        self.processor = AutoProcessor.from_pretrained(name, revision=revision)
+        config = AutoConfig.from_pretrained(name, revision=revision)
         quant = getattr(config, "quantization_config", None)
         if quant:
             # The vision encoder of the 4-bit checkpoint is stored unquantized under the name "visual".
             # transformers 5 calls it "model.visual", so its skip list must name it that way too.
             quant["llm_int8_skip_modules"] = [*(quant.get("llm_int8_skip_modules") or []), "model.visual"]
         self.model = AutoModelForImageTextToText.from_pretrained(
-            name, config=config, dtype="auto", device_map="auto").eval()
+            name, revision=revision, config=config, dtype="auto", device_map="auto").eval()
         broken = [n for n, m in self.model.named_modules()
                   if type(m).__name__ == "Linear4bit" and getattr(m.weight, "quant_state", None) is None]
         assert not broken, f"4-bit layers without quantized weights: {broken[:3]}"
@@ -160,10 +160,23 @@ class Meter:
         return g
 
 
+def reset_peak_memory() -> None:
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
+
+def peak_memory_gb() -> float:
+    import torch
+
+    return torch.cuda.max_memory_allocated() / 2**30 if torch.cuda.is_available() else 0.0
+
+
 def build_vlm(cfg: dict):
     m = cfg["model"]
     if m["backend"] == "mock":
         return MockVLM()
     if m["backend"] == "qwen":
-        return QwenVLM(m["name"], m["max_new_tokens"])
+        return QwenVLM(m["name"], m["max_new_tokens"], m["revision"])
     raise ValueError(f"unknown backend: {m['backend']}")

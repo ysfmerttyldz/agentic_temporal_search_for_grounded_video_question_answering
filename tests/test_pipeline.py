@@ -11,10 +11,10 @@ from src.agent.loop import keep_real_times, run_agent
 from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
-from src.eval.metrics import estimate_cost, evaluate, iou_iop
+from src.eval.metrics import estimate_cost, evaluate, iou_iop, paired_difference
 from src.models.vlm import Generation, MockVLM
 from src.parsing import parse_answer, parse_json, parse_relation, parse_segment
-from src.runner import run_method
+from src.runner import run_id, run_method
 from src.video.frames import Video, uniform_times
 from src.video.retriever import MockRetriever, peak_segment, top_k_times
 
@@ -23,7 +23,14 @@ from src.video.retriever import MockRetriever, peak_segment, top_k_times
 def cfg():
     c = copy.deepcopy(load_config())
     c["model"]["backend"] = "mock"
+    c["agent"]["fixed_first"] = False  # most tests script the planner from the first step on
     return c
+
+
+@pytest.fixture
+def hybrid(cfg):
+    cfg["agent"]["fixed_first"] = True
+    return cfg
 
 
 @pytest.fixture
@@ -159,9 +166,9 @@ def test_follow_looks_next_to_the_event(sample, cfg):
         assert all((t >= times[0]) == (word == "after") for t in look["times"])
         assert p.n_frames <= cfg["agent"]["max_frames"] and p.stop == "confident"
     # an answer without evidence is redirected to the event; without the tool it becomes a zoom
-    steps = lambda c: [t["step"] for t in agent(q, c, [ANSWER, ANSWER], [[0, 1, 0, 0, 0]]).trace]
-    assert steps(cfg)[2] == "anchor 'jumping'"
-    assert steps(apply_ablation(cfg, "no_follow"))[2] == "zoom 1.0-6.0s"
+    names = lambda c: [t["step"] for t in agent(q, c, [ANSWER, ANSWER], [[0, 1, 0, 0, 0]]).trace]
+    assert names(cfg)[2] == "anchor 'jumping'"
+    assert names(apply_ablation(cfg, "no_follow"))[2] == "zoom 1.0-6.0s"
 
 
 def test_judge_picks_the_best_segment(sample, cfg):
@@ -205,6 +212,55 @@ def test_verifier_can_work_without_notes(sample, cfg):
             run_agent(sample, v, Spy([ZOOM, ANSWER], [[0, 1, 0, 0, 0]]), c, MockRetriever())
     checks = [x for x in seen if "ROLE: verifier" in x]
     assert "[coarse look]" in checks[0] and "[coarse look]" not in checks[1]
+
+
+def steps(p):
+    return [t["step"].split(" ")[0] for t in p.trace]
+
+
+def test_hybrid_skips_the_planner_when_sure(sample, hybrid):
+    q = dataclasses.replace(sample, question="what does he do after jumping")
+    hybrid["agent"]["event_confidence"] = 0.1  # the scripted judge gives 0.2
+    p = agent(q, hybrid, [], [[0, 1, 0, 0, 0]])  # an empty planner script: it is never asked
+    assert (p.stop, p.answer) == ("first_check", 1) and "plan" not in steps(p)
+
+
+def test_hybrid_plans_when_the_answer_or_the_event_is_unclear(sample, hybrid):
+    q = dataclasses.replace(sample, question="what does he do after jumping")
+    p = agent(q, hybrid, [ZOOM, ANSWER], [[0, 1, 0, 0, 0]] * 2)  # sure of the answer, event not visible
+    assert p.stop == "confident" and steps(p)[:5] == ["coarse", "anchor", "after", "verify", "plan"]
+    hybrid["agent"]["event_confidence"] = 0.1
+    p = agent(q, hybrid, [ZOOM, ANSWER], [[0.4, 0.3, 0.3, 0, 0], [0, 1, 0, 0, 0]])  # unsure of the answer
+    assert (p.stop, p.answer) == ("confident", 1) and "plan" in steps(p)
+
+
+def test_no_verify_never_verifies(sample, cfg):
+    off = apply_ablation(cfg, "no_verify")
+    off["agent"] |= {"max_steps": 2}
+    p = agent(sample, off, [ZOOM, ZOOM, ANSWER], [])  # the budget ends before the planner answered
+    assert (p.stop, p.answer, "verify" in steps(p)) == ("budget", 1, False)
+
+
+def test_no_retrieval_never_retrieves(sample, cfg):
+    q = dataclasses.replace(sample, question="what does he do after jumping")
+    with Video(sample.video_path) as v:  # retriever=None: any use of it would crash
+        p = run_agent(q, v, Scripted(['{"action": "follow", "event": "x"}', ZOOM, ANSWER], [[0, 1, 0, 0, 0]]),
+                      apply_ablation(cfg, "no_retrieval"), None)
+    assert p.stop == "confident"
+
+
+def test_paired_difference_resamples_videos():
+    rec = lambda qid, right: dict(qid=qid, answer=0, prediction=0 if right else 1, segments=[[0, 1]], pred_segment=[0, 1])
+    qids = ["a_1", "a_2", "b_1", "b_2"]
+    mean, low, high = paired_difference([rec(q, True) for q in qids], [rec(q, q[0] == "a") for q in qids], "Acc@GQA")
+    assert (mean, low, high) == (50, 0, 100)
+    with pytest.raises(ValueError):
+        paired_difference([rec("a_1", True)], [rec("b_1", True)], "Acc")
+
+
+def test_run_id_follows_the_code_and_settings(cfg):
+    assert run_id("agent", cfg) != run_id("agent", apply_ablation(cfg, "no_verify"))
+    assert run_id("baseline", cfg) == run_id("baseline", apply_ablation(cfg, "no_verify"))
 
 
 def test_peak_segment():

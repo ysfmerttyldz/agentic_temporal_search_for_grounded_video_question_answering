@@ -1,4 +1,8 @@
-"""Agentic temporal search: observe -> plan -> act -> verify, until confident or out of budget.
+"""Agentic temporal search: search first, plan only when needed.
+
+First steps (always the same): coarse look -> find the event of the question and look next to it (or
+search for the question) -> verify. If the answer is confident and the event was clearly visible, stop.
+Otherwise the planner takes over: observe -> plan -> act -> verify, until confident or out of budget.
 
 Questions of the form "what happens after/before X" get an extra tool, `follow`: it finds event X
 and looks at the time right after or before it.
@@ -7,6 +11,7 @@ The planner may only answer after a tool has returned new frames since the last 
 every answer rests on evidence that was looked up for it.
 
 Stopping rule (first one that applies):
+  first_check the first steps were enough, the planner was never asked
   confident  the probability of the verifier's option letter reaches the threshold
   repeated   the verifier gives the same answer twice in a row
   planner    the planner answers and verification is switched off (ablation)
@@ -50,6 +55,7 @@ class TemporalSearchAgent:
         self.candidates: list[list[float]] = [] # possible evidence segments found on the way
         self.relation = parse_relation(sample.question) if self.cfg["use_follow"] else None
         self.anchors: list[float] = []          # event moments that were already followed
+        self.event_prob: float | None = None    # how clearly the followed event was visible
         self.fresh = False                      # new targeted frames since the last verification?
         self.notes: list[str] = []
         self.trace: list[dict] = []
@@ -77,10 +83,12 @@ class TemporalSearchAgent:
         self.trace.append({"step": label, "times": times, "raw": text})
 
     # ---- plan -------------------------------------------------------------------------------
-    def plan(self, steps_left: int) -> dict:
+    def plan(self, steps_left: int, only_answer: bool = False) -> dict:
         tools = [prompts.TOOL_FOLLOW.format(relation=self.relation[0], event=self.relation[1])] if self.relation else []
         tools += ([prompts.TOOL_SEARCH] if self.cfg["use_search"] else []) + [prompts.TOOL_ZOOM]
-        if self.fresh:
+        if only_answer:
+            tools = [prompts.TOOL_ANSWER]
+        elif self.fresh:
             tools.append(prompts.TOOL_ANSWER)
         text = self.vlm.generate([prompts.PLANNER.format(
             duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes),
@@ -107,6 +115,7 @@ class TemporalSearchAgent:
         probs = [self.vlm.choose([frames[t], prompts.CHECK_EVENT.format(event=event)], ["Yes", "No"])[0] for t in hits]
         anchor = hits[max(range(len(hits)), key=probs.__getitem__)]
         self.anchors.append(anchor)
+        self.event_prob = max(probs)
         self.trace.append({"step": f"anchor '{event}'", "times": hits, "raw": str([round(p, 3) for p in probs])})
 
         def window(t: float) -> list[float]:
@@ -194,14 +203,30 @@ class TemporalSearchAgent:
     def finish(self, answer: int | None, segment: list[float] | None, stop: str) -> Prediction:
         return Prediction(answer, self.ground(answer, segment), len(self.seen), stop, self.trace)
 
+    def note_check(self, check: dict) -> None:
+        self.notes.append(f"[verifier] leans to {LETTERS[check['answer']]} with confidence "
+                          f"{check['confidence']:.2f}. {check['hint']}")
+
     # ---- loop -------------------------------------------------------------------------------
     def run(self) -> Prediction:
         self.observe(COARSE, uniform_times(0, self.video.duration, self.cfg["coarse_frames"]))
-        if not self.cfg["use_planner"]:
+        last: dict | None = None
+        if self.cfg["fixed_first"] or not self.cfg["use_planner"]:
             self.act({"action": "follow"} if self.relation else {"action": "search", "query": self.sample.question})
             segment = parse_segment([min(self.last_times), max(self.last_times)], self.video.duration)
-            return self.finish(self.verify(segment)["answer"], segment, "fixed")
-        last: dict | None = None
+            if not self.cfg["use_planner"]:
+                return self.finish(self.verify(segment)["answer"], segment, "fixed")
+            if self.cfg["use_verify"]:
+                last = self.verify(segment)
+                self.fresh = False
+                event_clear = self.event_prob is None or self.event_prob >= self.cfg["event_confidence"]
+                if last["answer"] is not None and last["confidence"] >= self.cfg["confidence"] and event_clear:
+                    return self.finish(last["answer"], segment, "first_check")
+                if last["answer"] is not None:
+                    self.note_check(last)
+                if not event_clear:
+                    self.notes.append(f"[check] \"{self.relation[1]}\" is not clearly visible at {self.anchors[-1]:.1f}s. "
+                                      "The event may be at another moment.")
         for step in range(self.cfg["max_steps"]):
             plan = self.plan(self.cfg["max_steps"] - step)
             if plan.get("action") == "answer" and not self.fresh and self.frames_left > 0:
@@ -227,8 +252,11 @@ class TemporalSearchAgent:
                 if last and last["answer"] == check["answer"]:
                     return self.finish(check["answer"], check["segment"], "repeated")
                 last = check
-                self.notes.append(f"[verifier] leans to {LETTERS[check['answer']]} with confidence "
-                                  f"{check['confidence']:.2f}. {check['hint']}")
+                self.note_check(check)
+        if not self.cfg["use_verify"]:  # the ablation must not fall back on the verifier here
+            plan = self.plan(0, only_answer=True)
+            return self.finish(parse_answer(plan.get("answer")),
+                               parse_segment(plan.get("segment"), self.video.duration), "budget")
         final = self.verify(None)
         if final["answer"] is None and last:
             final = last

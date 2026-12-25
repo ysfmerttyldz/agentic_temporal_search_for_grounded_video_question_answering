@@ -37,15 +37,16 @@ def peak_segment(times: np.ndarray, scores: np.ndarray, t: float) -> list[float]
 class SiglipRetriever:
     """SigLIP embeddings at a fixed frame rate, cached on disk per video."""
 
-    def __init__(self, name: str, fps: float, cache_dir: str | Path, device: str | None = None):
+    def __init__(self, name: str, fps: float, cache_dir: str | Path, device: str | None = None,
+                 revision: str | None = None):
         import torch
         from transformers import AutoModel, AutoProcessor
 
         self.torch, self.fps = torch, fps
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.cache = Path(cache_dir) / f"{name.replace('/', '--')}_{fps}fps"
-        self.model = AutoModel.from_pretrained(name).to(self.device).eval()
-        self.processor = AutoProcessor.from_pretrained(name)
+        self.model = AutoModel.from_pretrained(name, revision=revision).to(self.device).eval()
+        self.processor = AutoProcessor.from_pretrained(name, revision=revision)
 
     def _encode(self, method: str, **inputs) -> np.ndarray:
         with self.torch.inference_mode():
