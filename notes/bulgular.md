@@ -1,6 +1,6 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 01.40. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 01.55. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
 > **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
@@ -107,6 +107,19 @@ Yeni ajan, 100 önce/sonra sorusu:
 **15. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
 
 14 ve 15 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
+
+**16. Ajanın kanıt seçicisi rastgele seçimden farksız, soruyu değiştirmek düzeltiyor.** Ajanın topladığı adaylar (100 soru, soru başına ortalama 4,6 aday) üzerinde farklı seçiciler:
+
+| Seçici | Acc@GQA | Acc@GQA (IoU) | IoP ≥ 0,5 | IoU ≥ 0,3 |
+|---|---|---|---|---|
+| Şimdiki: her adaya ayrı "bu anı gösteriyor mu?", çevresindeki karelerle | 20 | 20 | 26 | 25 |
+| **Tek soruda karşılaştır: "hangi aralık?"** | **30** | 26 | **39** | 33 |
+| Yalnızca aralığın içindeki karelere bakıp evet/hayır | 28 | **29** | 37 | **38** |
+| Yalnızca SigLIP benzerliği | 25 | 19 | 36 | 26 |
+| Rastgele aday | – | – | 26 | 21 |
+| En iyi aday (üst sınır) | – | – | 65 | 59 |
+
+Şimdikine göre Acc@GQA farkı: tek soruda karşılaştırma +10,0 (+3,0 ile +17,2), yalnızca içeriye bakma +8,0 (0,0 ile +16,0). Yani planlayıcılı ajanın sabit yöntemden geri kalması kısmen kötü seçiciden kaynaklanıyor olabilir, **"planlama zarar veriyor" sonucu bu düzeltmeyle yeniden sınanmalı**. Seçiciler aynı sorularda karşılaştırıldığı için en iyisinin sayısı biraz iyimser.
 
 ## Yeni ajanın sayıları
 
