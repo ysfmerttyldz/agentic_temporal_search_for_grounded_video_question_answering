@@ -57,3 +57,20 @@ Araç val'de kazanç getirmezse izlere bakıp bir kez düzelteceğiz. Yine olmaz
 **Bütün ham kareler neden değil?** Önce/sonra sorularının videoları ortanca yaklaşık 1.000 kare, EgoSchema videoları yaklaşık 5.400 kare. Bu kadar kare 12 GB'lık karta ve modelin bağlamına sığmaz. Saniyede bir kare, videonun tamamını görmenin yapılabilir hali.
 
 **`dense_1fps` ile 32 kare ne kadar farklı?** Test sorularında ortanca video 33 saniye, yani çoğu soruda iki yöntem birbirine yakın. Asıl fark uzun videolarda: soruların %10'unda video 84 saniyeden uzun. EgoSchema'da (180 saniye) fark daha da belirgin olur, orada 128 kare sınırı devreye girer.
+
+## Verimlilik
+
+Her yöntem için doğrulukla birlikte maliyeti de raporluyoruz: farklı kare, modele gönderilen toplam görüntü (tekrarlar dahil), çağrı, token, soru başına toplam süre, en yüksek GPU belleği.
+
+**Şu anki durum (val, 100 önce/sonra sorusu):**
+
+| Yöntem | Farklı kare | Gönderilen görüntü | Çağrı | Girdi token | Model süresi | Acc@GQA |
+|---|---|---|---|---|---|---|
+| Ajan | 16,7 | 43,4 | 13,0 | 11.070 | 25,5 sn | 20,0 |
+| Sabit adımlı | 16,9 | 51,7 | 9,9 | 10.599 | 21,1 sn | 32,0 |
+
+Baseline'ın aynı sorulardaki koşusu henüz bitmedi. Karışık 100 soruda 32 görüntü, 1 çağrı, yaklaşık 5.800 token ve 7,4 saniye harcamıştı.
+
+- **"Ajan daha az kareye bakıyor" tek başına verimlilik iddiası değildir.** Daha az farklı kareye bakıyor, ama aynı kareleri birçok çağrıda yeniden gönderdiği için token ve süre olarak baseline'dan pahalı görünüyor.
+- **Hibrit ajan sabit adımlıdan hızlı olmayabilir.** Durma kuralını kayıtlara uygulayınca 100 sorunun yalnızca 33'ünde erken duruyor. Kalan 67 soruda planlayıcı ek maliyet getirir, bu maliyetin karşılığını kanıtta vermesi gerekir.
+- **Asıl soru uzun videolarda:** bütün videoyu görmenin maliyeti süreyle artar, ajanın kare bütçesi sabittir. Verimlilik iddiası kurulacaksa `dense_1fps` ile video uzunluğuna göre karşılaştırılarak kurulmalı.

@@ -39,6 +39,7 @@ The submission announcement replaces the project brief where they differ: the re
 - [ ] Settings table: number of questions and videos per dataset, model, frames, thresholds, hardware
 - [ ] Comparison across datasets uses the same metric (accuracy) and the same methods
 - [ ] Sample sizes and confidence intervals next to every main result
+- [ ] Efficiency next to accuracy for every method: images sent, tokens, seconds, GPU memory; whole video vs agent by video length
 - [ ] Discussion: why it works, where it fails, what the ablations show, limitations, cost
 
 ## 3. Delivery (31 December – 3 January)
