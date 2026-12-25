@@ -94,3 +94,33 @@ Kanıtı çıkarıp yeniden sorma deneyi (zaman kalırsa), farklı pencere uzunl
 - **Hemen yapıldı (GPU'suz):** kanıt oranı ve video uzunluğu analizi (17. bulgu), cevap/kanıt hata tablosu (18. bulgu).
 - **Eklendi, kuyrukta:** kanıtı çıkarma deneyi, 8 karelik baseline.
 - **Yapılmayacak:** 64 karelik tam bütçe tablosu, dört farklı durma kuralı, altı arama sorgusu, yeni modeller, 1.000 soruluk test, yeni başlık. Süre yetmez ve ana sorumuzu değiştirmez.
+
+# Altıncı dış inceleme: kod incelemesi
+
+**Tarih:** 26 Aralık 2026 gecesi, `9bfc249` sürümü. Bu kez güncel kod okunmuş. İddiaları koda ve kayıtlı 100 soruya (önce/sonra, val) bakarak kontrol ettik, GPU kullanmadan.
+
+**Ana tespit yarı doğru.** Kanıt seçici planlayıcılı ajanda bozuk, sabit yöntemde değil. Aynı seçici, IoP ≥ 0,5:
+
+| | Seçicinin seçtiği | Rastgele aday | En iyi aday |
+|---|---|---|---|
+| Planlayıcılı ajan | 26 | 26 | 65 |
+| Sabit adımlı | **40** | 31 | 58 |
+
+Sabit yöntemde seçici, ilk adayı almaktan da iyi: Acc@GQA 32'ye 28, fark +4,0 (+1,0 ile +8,2). Ayrıca en iyi aday bile soruların %35–42'sinde yanlış, yani adayları **bulmak** da seçmek kadar sorun.
+
+| İddia | Kodda doğru mu? | 100 soruda kaç kez? | Karar |
+|---|---|---|---|
+| Seçici aday dışındaki kareleri de görüyor | evet | her soruda | düzeltilecek, içeriye bakınca Acc@GQA 20 → 28 |
+| 8.1 Aramada bakılan kare aday olmuyor | evet | 417 karenin 109'u, 37 soru | düzeltilecek |
+| 8.2 İyi aday 8 sınırına takılıyor | mümkün | 0 (soru başına ortalama 4–5 aday) | gerek yok |
+| 8.3 Görülmemiş aralık dönüyor | mümkün | 0 | tek satır, düzeltilecek |
+| 8.4 Eski kanıt yeni cevapla birleşiyor | evet | 1 | tek satır, düzeltilecek |
+| 8.5 `follow` bütçeyi bitiriyor | mümkün | 55 çağrının 1'i | gerek yok |
+| Aynı cevap iki kez düşük güvenle durduruyor | mümkün | 3 durma, güven hiç 0,5'in altında değil | gerek yok |
+| Doğrulayıcı en çok 8 kare görüyor | evet | sabit yöntemde 100 sorunun 92'si sınırda | denenebilir, ama doğruluk tavanı 80 |
+| Olay tek karede kontrol ediliyor | evet | her soruda | tarama ajanı zaten klip başına 3 kare kullanıyor |
+| Tarama ajanı 200 kareye kadar bakıyor | evet | | rakibi 32 kare değil, `dense_1fps` |
+| Tarama: aynı klip hem olay hem cevap sayılıyor | evet | | klip eğrilerinde iki kural karşılaştırılacak |
+| Tarama: yakın bakış bütün şıkları güncelliyor | evet | | kayıtlardan hesaplanabilir, karşılaştırılacak |
+
+"Tek soruda karşılaştır" denememizde (Acc@GQA 30) model bütün kareleri birlikte gördü. Kareleri adaylara göre gruplama önerisi henüz denenmedi.
