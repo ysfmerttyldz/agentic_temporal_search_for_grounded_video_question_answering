@@ -1,0 +1,106 @@
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\input{math_commands.tex}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% Every open point is marked with \todo. The report is ready when none are left.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Agentic Temporal Search for Grounded Video Question Answering}
+
+\author{Yusuf Mert Y{\i}ld{\i}z \& Yavuz Bahad{\i}r Ta\c{s}k{\i}ran \\
+Hacettepe University \\
+AID 401: Agentic Systems for Computer Vision}
+
+\iclrfinalcopy % Shows the author names. This is a course report, not an anonymous submission.
+\begin{document}
+\maketitle
+\lhead{AID 401 course project report} % Replaces the "Published at ICLR" header, which would be untrue.
+
+% LIMIT: 6 pages excluding references.
+
+\begin{abstract}
+A vision-language model that answers a video question in one pass sees only a few uniformly sampled frames. It can miss the decisive moment, and it does not show which part of the video supports its answer. We present an agent that searches the video over time: it takes a coarse look, plans where to look next, retrieves or zooms into moments, and verifies its evidence before it stops. It returns an answer and a supporting time segment. \todo{one sentence with the main result against the baseline, Acc@GQA on NExT-GQA}
+\end{abstract}
+
+\section{Introduction and problem definition}
+Given a video of duration $T$, a question and five options, the task is to choose the correct option and to return a segment $[t_0, t_1] \subseteq [0, T]$ that contains the visual evidence. NExT-GQA \citep{xiao2024nextgqa} showed that models with high question-answering accuracy often rely on language shortcuts instead of the relevant video content. We therefore evaluate the answer and the evidence together.
+
+\todo{motivation and one concrete failure of the single-pass baseline}
+
+\section{Related work}
+NExT-QA \citep{xiao2021nextqa} introduced causal and temporal video questions, and EgoSchema \citep{mangalam2023egoschema} tests long egocentric videos. VideoAgent \citep{wang2024videoagent} uses a language model as an agent that iteratively gathers frames. Our loop of reasoning and tool calls follows the idea of ReAct \citep{yao2023react}. \todo{how our system differs: explicit evidence segment, verifier, one small local model for all roles}
+
+\section{System design}
+\label{sec:system}
+All roles are played by one local vision-language model, a 4-bit Qwen2.5-VL-7B \citep{bai2025qwen25vl}.
+
+\paragraph{Perceive.} The agent first looks at 8 uniform frames. An observer prompt turns each group of frames into short timestamped notes.
+
+\paragraph{Plan and act.} A planner reads the notes and chooses one action. \texttt{search} returns the frames that best match a text query under SigLIP \citep{zhai2023siglip} at 1\,fps. \texttt{zoom} samples densely inside a time span. \texttt{answer} proposes an option and a segment.
+
+\paragraph{Check and revise.} A verifier looks again at the frames inside the proposed segment and returns an answer, a confidence and a refined segment. If it is not convinced, its feedback is added to the notes and the search continues.
+
+\paragraph{Stopping rule.} The agent stops when the verifier's confidence is at least 0.7, when the verifier gives the same answer twice in a row, or when the budget of 32 frames or 5 steps is used up.
+
+\todo{system diagram}
+
+\section{Baseline}
+The baseline is the same model with a single call on 32 uniformly sampled frames. It receives the same question, options and frame timestamps, and it also returns an answer and a segment. The model and the maximum number of frames are equal, so the comparison isolates the effect of the search.
+
+\section{Evaluation}
+\paragraph{Data.} \todo{number of questions, split and seed; confirm that prompts and thresholds were tuned on the validation split only}
+
+\paragraph{Metrics.} We report accuracy (Acc), intersection over prediction (IoP), intersection over union (IoU), and Acc@GQA, the share of questions with a correct answer and IoP $\geq 0.5$. If a question has several annotated segments, the best match counts.
+
+\begin{table}[h]
+\caption{Main results on NExT-GQA (\%).}
+\label{tab:results}
+\begin{center}
+\input{tables/results.tex}
+\end{center}
+\end{table}
+
+\todo{discussion of Table~\ref{tab:results}, with the bootstrap confidence interval}
+
+\paragraph{Cost.} The model runs locally, so the actual API cost is zero. \todo{tokens, seconds per question and estimated hosted-API cost from notebook section 8}
+
+\section{Ablations}
+\begin{table}[h]
+\caption{Effect of single components of the agent on NExT-GQA (\%).}
+\label{tab:ablations}
+\begin{center}
+\input{tables/ablations.tex}
+\end{center}
+\end{table}
+
+\todo{what each component contributes}
+
+\section{Discussion and error analysis}
+\todo{right answer with wrong evidence, wrong answer with right evidence, and typical failure cases}
+
+% Uncomment after the notebook has written the figure.
+% \begin{figure}[h]
+% \begin{center}\includegraphics[width=0.85\linewidth]{figures/trace_example.pdf}\end{center}
+% \caption{Search trace of one question. \todo{describe}}
+% \end{figure}
+
+\section{Limitations}
+\todo{to confirm with results: one small quantized model for all roles, self-reported confidence, notes lose visual detail, more calls per question than the baseline, evaluation on a subset}
+
+\section{Conclusion}
+\todo{two or three sentences}
+
+\subsubsection*{Author contributions}
+\todo{each author writes their own part} Y.M.Y.: \ldots{} Y.B.T.: \ldots
+
+\subsubsection*{AI use statement}
+\todo{required by the ICLR 2027 template. State truthfully which generative AI tools were used and for what, including code written with Claude Code, and how the authors checked the output}
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+\end{document}

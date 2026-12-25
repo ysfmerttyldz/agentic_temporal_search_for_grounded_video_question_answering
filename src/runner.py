@@ -1,0 +1,75 @@
+"""Run one method over a list of samples and store config, predictions, traces and metrics.
+
+A run folder is keyed by its settings, so an interrupted run continues where it stopped.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import yaml
+from tqdm.auto import tqdm
+
+from src.agent.loop import run_agent
+from src.baselines.single_pass import run_single_pass
+from src.config import ROOT
+from src.data.samples import Sample
+from src.eval.metrics import evaluate
+from src.models.vlm import Meter
+from src.video.frames import Video
+from src.video.retriever import MockRetriever, SiglipRetriever
+
+METHODS = {"baseline": run_single_pass, "agent": run_agent}
+
+
+def build_retriever(cfg: dict):
+    if cfg["model"]["backend"] == "mock":
+        return MockRetriever()
+    r = cfg["retriever"]
+    return SiglipRetriever(r["name"], r["fps"], ROOT / r["cache_dir"])
+
+
+def run_id(method: str, cfg: dict, label: str | None = None) -> str:
+    """Readable name plus a hash of every setting that can change the predictions."""
+    keys = ["seed", "data", "model", method] + (["retriever"] if method == "agent" else [])
+    digest = hashlib.md5(json.dumps({k: cfg[k] for k in keys}, sort_keys=True).encode()).hexdigest()[:8]
+    d = cfg["data"]
+    return "_".join(filter(None, [cfg["model"]["backend"], d["dataset"], d["split"], method, label, digest]))
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def run_method(method: str, samples: list[Sample], vlm, retriever, cfg: dict,
+               label: str | None = None, out_root: Path = ROOT / "results" / "runs") -> tuple[dict, list[dict]]:
+    out = out_root / run_id(method, cfg, label)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    done = {r["qid"]: r for r in read_jsonl(out / "preds.jsonl")}
+
+    with open(out / "preds.jsonl", "a", encoding="utf-8") as preds, \
+            open(out / "traces.jsonl", "a", encoding="utf-8") as traces:
+        for s in tqdm([s for s in samples if s.qid not in done], desc=label or method):
+            meter = Meter(vlm)
+            with Video(s.video_path, cfg["model"]["frame_size"]) as video:
+                p = METHODS[method](s, video, meter, cfg, retriever)
+            done[s.qid] = {"qid": s.qid, "qtype": s.qtype, "answer": s.answer, "prediction": p.answer,
+                           "segments": s.segments, "pred_segment": p.segment, "n_frames": p.n_frames,
+                           "stop": p.stop, **meter.usage}
+            traces.write(json.dumps({"qid": s.qid, "trace": p.trace}) + "\n")
+            preds.write(json.dumps(done[s.qid]) + "\n")
+            traces.flush(), preds.flush()
+
+    records = [done[s.qid] for s in samples]
+    metrics = evaluate(records)
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    return metrics, records
+
+
+def load_trace(method: str, cfg: dict, qid: str, label: str | None = None,
+               out_root: Path = ROOT / "results" / "runs") -> list[dict]:
+    path = out_root / run_id(method, cfg, label) / "traces.jsonl"
+    return next(r["trace"] for r in read_jsonl(path) if r["qid"] == qid)

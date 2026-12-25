@@ -1,0 +1,46 @@
+# Single source of truth for every experiment. scripts/run.py and the notebook both read this file.
+seed: 42
+
+data:
+  # Root holding nextqa/, nextgqa/, egoschema/ and videos/. The AID401_DATA env var overrides it.
+  root: data
+  dataset: nextgqa        # nextgqa | nextqa | egoschema
+  split: val              # tune on val, report on test
+  n: 100                  # fixed, seeded subset size (null = full split)
+
+model:
+  backend: qwen           # qwen | mock (mock = plumbing test only, never report its numbers)
+  name: unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit   # smaller option: Qwen/Qwen2.5-VL-3B-Instruct
+  max_new_tokens: 384
+  frame_size: 448         # longest side in pixels
+
+retriever:
+  name: google/siglip-base-patch16-224
+  fps: 1.0
+  cache_dir: .cache/siglip
+
+baseline:
+  n_frames: 32            # same frame budget as the agent
+
+agent:
+  coarse_frames: 8
+  max_frames: 32          # total distinct frames the agent may look at
+  max_steps: 5
+  top_k: 4                # frames returned by one search
+  zoom_frames: 6          # default frames returned by one zoom
+  confidence: 0.7         # verifier confidence needed to stop
+  use_search: true
+  use_verify: true
+
+# Each entry overrides keys of `agent`. Run with: scripts/run.py --method agent --ablation NAME
+ablations:
+  no_search: {use_search: false}
+  no_verify: {use_verify: false}
+  frames_16: {max_frames: 16}
+
+# The model runs locally (actual API spend: 0). The notebook also reports what the same token
+# counts would cost on a hosted API. Token counts differ between tokenizers, so it is an estimate.
+cost:
+  reference: claude-haiku-5-5     # list price as of 2026-12-10, prompts up to 100K tokens
+  input_per_mtok: 0.10
+  output_per_mtok: 0.50

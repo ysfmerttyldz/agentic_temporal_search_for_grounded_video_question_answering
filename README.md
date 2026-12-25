@@ -13,16 +13,15 @@ We build an agent that **searches the video over time**: it takes a coarse look,
 ```
 Question + 5 options
   │
-  ├─► Coarse look: 8 uniform frames → VLM captions
+  ├─► Coarse look: 8 uniform frames → observer notes
   │
-  └─► LLM planner loop (max 5 steps / 32 frames)
-        │  tools:
-        │   • search(text)            → SigLIP top-k timestamps
-        │   • zoom(t0, t1, n)         → dense sampling inside a segment
-        │   • caption(frames, query)  → focused VLM description
-        │   • detect(object)          → (optional) open-vocabulary detector
+  └─► Planner loop (max 5 steps / 32 frames)
+        │  actions:
+        │   • search(query)  → SigLIP top-k timestamps
+        │   • zoom(t0, t1)   → dense sampling inside a segment
+        │   • answer         → verifier re-checks the evidence frames
         │
-        ├─ stop: high confidence  OR  same answer twice  OR  budget exhausted
+        ├─ stop: verifier confident  OR  same answer twice in a row  OR  budget used up
         ▼
   Answer  +  evidence segment [t0, t1]
 ```
@@ -43,32 +42,37 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 - **Grounding (NExT-GQA):** mIoP, IoP@0.5, mIoU, IoU@0.5, **Acc@GQA** (correct answer *and* IoP ≥ 0.5)
 - **Efficiency:** frames inspected, model calls and wall-clock time per question
 
-**Baseline:** the same VLM, single pass, 8 / 16 / 32 uniformly sampled frames.
+**Baseline:** the same VLM, single pass, 32 uniformly sampled frames (the agent's maximum budget).
 
 ## Models
 
 Everything runs locally on a single 12 GB GPU:
 
-- **VLM + planner:** Qwen2.5-VL-7B-AWQ (falls back to Qwen2.5-VL-3B)
+- **VLM, planner and verifier:** Qwen2.5-VL-7B, 4-bit bitsandbytes (smaller option: Qwen2.5-VL-3B)
 - **Frame retrieval:** SigLIP
 
-Model wrappers share one interface, so API models can be plugged in for a final comparison.
+Backends share one `generate(content)` call in `src/models/vlm.py`, so an API model can be added there.
 
 ## Repository layout
 
 ```
-configs/      experiment configs (YAML)
-data/         datasets (git-ignored, see data/README.md)
-figures/      plots for the report and slides
-results/      runs/<run_id>/{config, preds, traces, metrics} (git-ignored except summaries)
-scripts/      entry points: download, precompute, run, evaluate, plot
+notebooks/    AID401_project.ipynb   deliverable 1: baseline, agent, metrics, ablations, API cost
+report/       main.tex               deliverable 2: ICLR 2027 style, max 6 pages
+video/        README.md              deliverable 3: storyboard of the 2-minute video
+configs/      default.yaml           all settings, including ablations and API prices
+scripts/      download_data.py, run.py
 src/
-  data/       dataset loaders → common Sample format
-  video/      frame extraction, SigLIP embedding index
-  models/     VLM / LLM wrappers (local or API backend)
-  agent/      tools, planner loop, prompts
-  baselines/  single-pass VLM baseline
-  eval/       QA and grounding metrics
+  config.py       config loading, data path
+  data/           dataset loaders → common Sample format
+  video/          frame extraction, SigLIP retriever
+  models/         VLM backends, token and time meter
+  baselines/      single-pass VLM
+  agent/          prompts and search loop
+  eval/           QA and grounding metrics, cost estimate
+  runner.py       runs a method, saves predictions and traces, resumes after a stop
+tests/        fast tests without dataset, GPU or model download
+data/         datasets (git-ignored, see data/README.md)
+results/      runs/<run_id>/{config.yaml, preds.jsonl, traces.jsonl, metrics.json} (git-ignored)
 ```
 
 ## Setup
@@ -76,6 +80,7 @@ src/
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (source .venv/bin/activate on Linux/macOS)
+# install the CUDA build of torch first: https://pytorch.org/get-started/locally/
 pip install -r requirements.txt
 
 python scripts/download_data.py --annotations
@@ -83,6 +88,21 @@ python scripts/download_data.py --nextqa-videos                    # ~6.6 GB
 python scripts/download_data.py --egoschema-videos --subset-only   # ~10 GB
 ```
 
+If the data is in another folder, set `AID401_DATA` to its path. No API key is needed. Optional environment variables are listed in [.env.example](.env.example).
+
+## Run
+
+```bash
+pytest                                                     # seconds, no GPU
+python scripts/run.py --method agent --backend mock --n 3  # plumbing check on real videos
+
+python scripts/run.py --method baseline
+python scripts/run.py --method agent
+python scripts/run.py --method agent --ablation no_search  # no_verify, frames_16
+```
+
+The notebook runs all of this in order. `AID401_N` sets the number of questions and `AID401_BACKEND=mock` checks the notebook without a GPU. **Mock numbers are meaningless and must never be reported.**
+
 ## Status
 
-Work plan and progress: [TODO.md](TODO.md)
+No results yet. Work plan and progress: [TODO.md](TODO.md)

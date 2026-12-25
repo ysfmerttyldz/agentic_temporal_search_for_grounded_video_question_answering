@@ -1,0 +1,129 @@
+"""Fast checks that need no dataset, GPU or model download."""
+
+import copy
+
+import cv2
+import numpy as np
+import pytest
+
+from src.agent.loop import run_agent
+from src.config import apply_ablation, load_config
+from src.data.samples import Sample
+from src.eval.metrics import estimate_cost, evaluate, iou_iop
+from src.models.vlm import Generation, MockVLM
+from src.parsing import parse_answer, parse_json, parse_segment
+from src.runner import run_method
+from src.video.frames import Video, uniform_times
+from src.video.retriever import MockRetriever, top_k_times
+
+
+@pytest.fixture
+def cfg():
+    c = copy.deepcopy(load_config())
+    c["model"]["backend"] = "mock"
+    return c
+
+
+@pytest.fixture
+def sample(tmp_path):
+    path = tmp_path / "v1.mp4"
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(200):  # 20 seconds
+        w.write(np.full((48, 64, 3), i, np.uint8))
+    w.release()
+    return Sample("v1_0", "v1", path, "what happens", ["a", "b", "c", "d", "e"], 0, "CW", [[2.0, 7.0]])
+
+
+class Scripted:
+    """VLM that replays fixed planner and verifier replies."""
+
+    def __init__(self, planner, verifier):
+        self.planner, self.verifier = iter(planner), iter(verifier)
+
+    def generate(self, content):
+        text = content[-1]
+        reply = (next(self.planner) if "ROLE: planner" in text
+                 else next(self.verifier) if "ROLE: verifier" in text else "note")
+        return Generation(reply, 1, 1).text
+
+
+def agent(sample, cfg, planner, verifier):
+    with Video(sample.video_path) as v:
+        return run_agent(sample, v, Scripted(planner, verifier), cfg, MockRetriever())
+
+
+def test_video_and_sampling(sample):
+    with Video(sample.video_path) as v:
+        assert v.duration == pytest.approx(20)
+        assert v.frame(999).size == (64, 48)  # past the end is clamped
+    assert uniform_times(0, 8, 4) == [1, 3, 5, 7]
+
+
+def test_top_k_keeps_a_gap():
+    assert top_k_times(np.arange(5.0), np.array([0, 9, 8, 1, 7]), 2) == [1.0, 4.0]
+
+
+def test_parsing():
+    assert parse_json('Sure: ```json\n{"answer": "B"}\n```') == {"answer": "B"}
+    assert parse_json("no json {oops") == {}
+    assert [parse_answer(x) for x in ("B", "(c) red", "Dog", None)] == [1, 2, None, None]
+    assert parse_segment([9, 4], 20) == [4, 9]
+    assert parse_segment([5, 5], 20) == [4.5, 5.5]  # points are widened
+    assert parse_segment([-3, 99], 20) == [0, 20]
+    assert parse_segment("x", 20) is None
+
+
+def test_iou_iop():
+    assert iou_iop([0, 10], [5, 15]) == pytest.approx((1 / 3, 0.5))
+    assert iou_iop([0, 1], [5, 6]) == (0.0, 0.0)
+
+
+def test_metrics():
+    base = dict(qtype="CW", n_frames=1, calls=1, input_tokens=1_000_000, output_tokens=0, model_seconds=0)
+    m = evaluate([
+        dict(base, answer=0, prediction=0, segments=[[0, 1], [4, 8]], pred_segment=[4, 8]),   # right + grounded
+        dict(base, answer=0, prediction=0, segments=[[0, 2]], pred_segment=[10, 12]),         # right, not grounded
+        dict(base, answer=0, prediction=None, segments=[[0, 2]], pred_segment=None),          # no answer
+    ])
+    assert m["Acc"] == pytest.approx(200 / 3)
+    assert m["Acc@GQA"] == pytest.approx(100 / 3)
+    assert estimate_cost([base], {"input_per_mtok": 0.1, "output_per_mtok": 0.5}) == pytest.approx(0.1)
+
+
+ANSWER = '{"action": "answer", "answer": "B", "segment": [1, 6]}'
+
+
+def test_agent_stops_when_confident(sample, cfg):
+    p = agent(sample, cfg, [ANSWER], ['{"answer": "C", "confidence": 0.9, "segment": [2, 5]}'])
+    assert (p.stop, p.answer, p.segment) == ("confident", 2, [2, 5])
+
+
+def test_agent_stops_on_repeated_answer(sample, cfg):
+    p = agent(sample, cfg, [ANSWER, '{"action": "search", "query": "dog"}', ANSWER],
+              ['{"answer": "B", "confidence": 0.2}'] * 2)
+    assert (p.stop, p.answer) == ("repeated", 1)
+
+
+def test_agent_respects_budget_and_survives_garbage(sample, cfg):
+    zooms = [f'{{"action": "zoom", "t0": {i}, "t1": {i + 3}}}' for i in range(20)]
+    cfg["agent"] |= {"max_frames": 16, "max_steps": 20}
+    p = agent(sample, cfg, zooms, ['{"answer": "A", "confidence": 0.1}'])
+    assert (p.stop, p.n_frames) == ("budget", 16)
+    p = agent(sample, cfg, ["garbage"] * 20, ["garbage"])
+    assert (p.stop, p.answer) == ("budget", None) and p.segment
+
+
+def test_ablations(sample, cfg):
+    p = agent(sample, apply_ablation(cfg, "no_verify"), [ANSWER], [])
+    assert (p.stop, p.answer) == ("planner", 1)
+    p = agent(sample, apply_ablation(cfg, "no_search"), ['{"action": "search", "query": "x"}', ANSWER],
+              ['{"answer": "B", "confidence": 1}'])
+    assert p.trace[2]["step"] == "invalid_action"
+
+
+def test_runner_resumes(sample, cfg, tmp_path):
+    for method in ("baseline", "agent"):
+        first = run_method(method, [sample], MockVLM(), MockRetriever(), cfg, out_root=tmp_path)
+        again = run_method(method, [sample], None, None, cfg, out_root=tmp_path)  # nothing left to run
+        assert first == again
+        assert first[0]["n"] == 1

@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
+DATA = (ROOT / os.environ.get("AID401_DATA", "data")).resolve()
 
 RAW = "https://raw.githubusercontent.com/{repo}/HEAD/{path}"
 HF = "https://huggingface.co/datasets/{repo}/resolve/main/{path}"
@@ -65,7 +66,7 @@ EGOSCHEMA_ZIPS = ("lmms-lab/egoschema", [f"videos_chunked_0{i}.zip" for i in ran
 
 def fetch(url: str, dest: Path) -> None:
     if dest.exists() and dest.stat().st_size > 0:
-        print(f"  skip {dest.relative_to(ROOT)}")
+        print(f"  skip {dest.relative_to(DATA)}")
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -73,7 +74,7 @@ def fetch(url: str, dest: Path) -> None:
     with urllib.request.urlopen(req) as r, open(tmp, "wb") as f:
         shutil.copyfileobj(r, f)
     tmp.replace(dest)
-    print(f"  ok   {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.2f} MB)")
+    print(f"  ok   {dest.relative_to(DATA)} ({dest.stat().st_size / 1e6:.2f} MB)")
 
 
 def download_annotations() -> None:
@@ -126,6 +127,16 @@ def download_egoschema_videos(subset_only: bool, limit: int | None) -> None:
         keep = set(json.loads(answers.read_text(encoding="utf-8")).keys())
     repo, zips = EGOSCHEMA_ZIPS
     extract_remote(repo, zips, DATA / "videos" / "egoschema", keep=keep, limit=limit)
+
+
+def ensure_videos(dataset: str, video_ids: set[str]) -> None:
+    """Download only the given videos, skipping those already on disk (used by the notebook)."""
+    folder = "egoschema" if dataset == "egoschema" else "nextqa"
+    out_dir = DATA / "videos" / folder
+    missing = {v for v in video_ids if not (out_dir / f"{v}.mp4").exists()}
+    if missing:
+        repo, zips = EGOSCHEMA_ZIPS if dataset == "egoschema" else NEXTQA_ZIP
+        extract_remote(repo, zips, out_dir, keep=missing)
 
 
 def main() -> int:

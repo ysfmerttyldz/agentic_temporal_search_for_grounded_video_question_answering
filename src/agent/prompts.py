@@ -1,0 +1,34 @@
+"""Prompts of the three roles. All roles are played by the same VLM as the baseline."""
+
+OBSERVER = """ROLE: observer
+The images are frames of one video, each preceded by its timestamp.
+{question}
+
+For each timestamp write one short line describing what is visible that matters for the question.
+Describe only what you see. Do not answer the question."""
+
+PLANNER = """ROLE: planner
+You answer a question about a video of {duration:.0f} seconds by searching it over time. You cannot see the video, only the notes below.
+{question}
+
+Notes so far:
+{notes}
+
+You may look at {frames_left} more frames and have {steps_left} steps left. Choose ONE action:
+{tools}
+- answer when the notes contain the evidence: {{"action": "answer", "answer": "<A-E>", "segment": [<start>, <end>]}}
+The segment is the time span in seconds that shows the evidence. Do not repeat an action.
+Reply with JSON only."""
+
+TOOL_SEARCH = '- search(query): frames that best match a short visual description: {"action": "search", "query": "<text>"}'
+TOOL_ZOOM = '- zoom(t0, t1): look closely at a time span: {"action": "zoom", "t0": <start>, "t1": <end>}'
+
+VERIFIER = """ROLE: verifier
+The images are the evidence frames of a video of {duration:.0f} seconds, each preceded by its timestamp.
+{question}
+
+Notes from the search:
+{notes}
+
+Check the frames yourself and answer the question. Lower the confidence if the frames do not show the evidence.
+Reply with JSON only: {{"answer": "<A-E>", "confidence": <0 to 1>, "segment": [<start>, <end>], "missing": "<what is still unclear>"}}"""
