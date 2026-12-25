@@ -6,6 +6,10 @@ AID 401 – Agentic Systems for Computer Vision · Course project
 
 ## Idea
 
+We focus on **before/after questions**: *"What did the boy do **after** he sat down?"* They need two steps: find the named event, then look at the time next to it.
+
+**Research question:** does an agent that first finds the event and then looks next to it ground its answers better than a single-pass VLM?
+
 A single-pass VLM looks at a handful of uniformly sampled frames and answers. That often misses the moment the question is about, and it says nothing about *where* in the video the evidence is.
 
 We build an agent that **searches the video over time**: it takes a coarse look, decides which moments to inspect, retrieves and zooms into them with tools, checks whether it has enough evidence, and stops. Besides the answer, it returns the **temporal segment** it relied on, so we can measure whether it was right for the right reason.
@@ -17,6 +21,7 @@ Question + 5 options
   │
   └─► Planner loop (max 5 steps / 32 frames)
         │  actions:
+        │   • follow(event)  → find the event, look right after / before it
         │   • search(query)  → SigLIP2 top-k timestamps
         │   • zoom(t0, t1)   → dense sampling inside a segment
         │   • answer         → verifier re-checks the evidence frames
@@ -27,6 +32,8 @@ Question + 5 options
 ```
 
 ## Datasets
+
+The main experiment uses the before/after questions of NExT-GQA (types TN and TP): 931 in val, 1449 in test. Only 93 of the test questions are "before" questions. The other two datasets are optional extras.
 
 | Dataset | What it tests | Our split |
 |---|---|---|

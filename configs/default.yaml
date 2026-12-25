@@ -6,6 +6,7 @@ data:
   root: data
   dataset: nextgqa        # nextgqa | nextqa | egoschema
   split: val              # tune on val, report on test
+  qtypes: [TN, TP]        # what happens after (TN) / before (TP) an event; null = all types
   n: 100                  # fixed, seeded subset size (null = full split)
 
 model:
@@ -30,6 +31,10 @@ agent:
   zoom_frames: 6          # default frames returned by one zoom
   max_candidates: 5       # evidence segments judged at the end
   confidence: 0.7         # verifier confidence needed to stop (choose on val)
+  anchor_candidates: 3    # event moments proposed by the retriever and checked by the VLM
+  follow_seconds: 5       # length of the span inspected after/before the event
+  position_weight: 0.15   # weight of "at the start / in the middle / at the end" when locating the event
+  use_follow: true        # tool for after/before questions
   use_search: true
   use_verify: true
   score_segments: true    # judge candidate segments; false = trust the planner's segment
@@ -37,6 +42,7 @@ agent:
 
 # Each entry overrides keys of `agent`. Run with: scripts/run.py --method agent --ablation NAME
 ablations:
+  no_follow: {use_follow: false}   # the general agent without the after/before tool
   no_search: {use_search: false}
   no_verify: {use_verify: false}
   no_segment_scoring: {score_segments: false}

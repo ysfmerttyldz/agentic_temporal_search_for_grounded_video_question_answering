@@ -1,6 +1,7 @@
 """Fast checks that need no dataset, GPU or model download."""
 
 import copy
+import dataclasses
 
 import cv2
 import numpy as np
@@ -11,7 +12,7 @@ from src.config import apply_ablation, load_config
 from src.data.samples import Sample
 from src.eval.metrics import estimate_cost, evaluate, iou_iop
 from src.models.vlm import Generation, MockVLM
-from src.parsing import parse_answer, parse_json, parse_segment
+from src.parsing import parse_answer, parse_json, parse_relation, parse_segment
 from src.runner import run_method
 from src.video.frames import Video, uniform_times
 from src.video.retriever import MockRetriever, peak_segment, top_k_times
@@ -77,6 +78,14 @@ def test_parsing():
     assert parse_segment([5, 5], 20) == [4.5, 5.5]  # points are widened
     assert parse_segment([-3, 99], 20) == [0, 20]
     assert parse_segment("x", 20) is None
+    assert parse_segment(["2.5s", "7 s"], 20) == [2.5, 7.0]
+    assert parse_segment([None, 3], 20) is None
+
+
+def test_parse_relation():
+    assert parse_relation("what did he do after sitting down at the start") == ("after", "sitting down", 0.0)
+    assert parse_relation("what did he do before the dog ran?") == ("before", "the dog ran", None)
+    assert parse_relation("why is the baby smiling") is None
 
 
 def test_iou_iop():
@@ -137,6 +146,21 @@ def test_ablations(sample, cfg):
     p = agent(sample, apply_ablation(cfg, "no_search"), ['{"action": "search", "query": "x"}', ZOOM, ANSWER],
               [[0, 1, 0, 0, 0]])
     assert p.trace[2]["step"] == "invalid_action"
+
+
+def test_follow_looks_next_to_the_event(sample, cfg):
+    for word in ("after", "before"):
+        q = dataclasses.replace(sample, question=f"what does he do {word} jumping in the middle")
+        p = agent(q, cfg, ['{"action": "follow", "event": "jumping"}', ANSWER], [[0, 1, 0, 0, 0]])
+        anchor, look = p.trace[2], p.trace[3]
+        times = anchor["times"][:1]  # the scripted judge likes all moments equally, so the first wins
+        assert look["step"].startswith(f"{word} 'jumping'") and look["times"]
+        assert all((t >= times[0]) == (word == "after") for t in look["times"])
+        assert p.n_frames <= cfg["agent"]["max_frames"] and p.stop == "confident"
+    # an answer without evidence is redirected to the event; without the tool it becomes a zoom
+    steps = lambda c: [t["step"] for t in agent(q, c, [ANSWER, ANSWER], [[0, 1, 0, 0, 0]]).trace]
+    assert steps(cfg)[2] == "anchor 'jumping'"
+    assert steps(apply_ablation(cfg, "no_follow"))[2] == "zoom 1.0-6.0s"
 
 
 def test_judge_picks_the_best_segment(sample, cfg):

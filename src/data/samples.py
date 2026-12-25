@@ -72,9 +72,13 @@ def load_egoschema(root: Path, split: str = "subset") -> list[Sample]:
 LOADERS = {"nextgqa": load_nextgqa, "nextqa": load_nextqa, "egoschema": load_egoschema}
 
 
-def load_samples(dataset: str, root: Path, split: str, n: int | None = None, seed: int = 42) -> list[Sample]:
-    """Load a split, optionally cut to a fixed random subset (same n and seed = same questions)."""
+def load_samples(dataset: str, root: Path, split: str, n: int | None = None, seed: int = 42,
+                 qtypes: list[str] | None = None) -> list[Sample]:
+    """Load a split, optionally only some question types and cut to a fixed random subset
+    (same n, seed and qtypes = same questions)."""
     samples = sorted(LOADERS[dataset](root, split), key=lambda s: s.qid)
+    if qtypes:
+        samples = [s for s in samples if s.qtype in qtypes]
     if n is not None and n < len(samples):
         samples = sorted(random.Random(seed).sample(samples, n), key=lambda s: s.qid)
     return samples

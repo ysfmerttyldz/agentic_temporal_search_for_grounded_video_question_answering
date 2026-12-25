@@ -13,9 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tqdm import tqdm  # noqa: E402
 
-from src.config import data_root, load_config  # noqa: E402
-from src.data.samples import load_samples  # noqa: E402
-from src.runner import build_retriever  # noqa: E402
+from src.config import load_config  # noqa: E402
+from src.runner import build_retriever, select_samples  # noqa: E402
 from src.video.frames import Video  # noqa: E402
 
 
@@ -27,7 +26,8 @@ def main() -> None:
     a = p.parse_args()
 
     cfg = load_config()
-    samples = load_samples(a.dataset, data_root(cfg), a.split, a.n, cfg["seed"])
+    cfg["data"] |= {"dataset": a.dataset, "split": a.split, "n": a.n}
+    samples = select_samples(cfg)
     retriever = build_retriever(cfg)
     for path in tqdm(sorted({s.video_path for s in samples})):
         with Video(path, cfg["model"]["frame_size"]) as video:

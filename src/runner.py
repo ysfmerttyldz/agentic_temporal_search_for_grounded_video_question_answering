@@ -14,12 +14,19 @@ from tqdm.auto import tqdm
 
 from src.agent.loop import run_agent
 from src.baselines.single_pass import run_blind, run_single_pass
-from src.config import ROOT
-from src.data.samples import Sample
+from src.config import ROOT, data_root
+from src.data.samples import Sample, load_samples
 from src.eval.metrics import evaluate
 from src.models.vlm import Meter
 from src.video.frames import Video
 from src.video.retriever import MockRetriever, SiglipRetriever
+
+def select_samples(cfg: dict) -> list[Sample]:
+    """The questions described by the `data` section. Question types only apply to NExT-GQA."""
+    d = cfg["data"]
+    return load_samples(d["dataset"], data_root(cfg), d["split"], d["n"], cfg["seed"],
+                        d["qtypes"] if d["dataset"] == "nextgqa" else None)
+
 
 METHODS = {"blind": run_blind, "baseline": run_single_pass, "agent": run_agent}
 

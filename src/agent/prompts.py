@@ -23,6 +23,13 @@ Reply with JSON only."""
 TOOL_SEARCH = '- search(query): frames that best match a short description of a visible action: {"action": "search", "query": "<text>"}'
 TOOL_ZOOM = '- zoom(t0, t1): look closely at a time span: {"action": "zoom", "t0": <start>, "t1": <end>}'
 
+TOOL_FOLLOW = """- follow(event): find the moment of an event and look at what happens right {relation} it: {{"action": "follow", "event": "<visible event>"}}
+  The question asks what happens {relation} "{event}", so start with this event."""
+
+CHECK_EVENT = """ROLE: judge
+The image is one frame of a video.
+Is this happening in the image: "{event}"? Reply with Yes or No only."""
+
 TOOL_ANSWER = """- answer when the notes contain the evidence: {"action": "answer", "answer": "<A-E>", "segment": [<start>, <end>]}
   The segment is the time span in seconds that shows the evidence."""
 

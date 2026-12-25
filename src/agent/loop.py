@@ -1,5 +1,8 @@
 """Agentic temporal search: observe -> plan -> act -> verify, until confident or out of budget.
 
+Questions of the form "what happens after/before X" get an extra tool, `follow`: it finds event X
+and looks at the time right after or before it.
+
 The planner may only answer after a tool has returned new frames since the last verification, so
 every answer rests on evidence that was looked up for it.
 
@@ -14,9 +17,11 @@ from __future__ import annotations
 
 import re
 
+import numpy as np
+
 from src.agent import prompts
 from src.data.samples import LETTERS, Sample
-from src.parsing import parse_answer, parse_float, parse_json, parse_segment
+from src.parsing import parse_answer, parse_float, parse_json, parse_relation, parse_segment
 from src.prediction import Prediction, with_timestamps
 from src.video.frames import Video, uniform_times
 from src.video.retriever import peak_segment, top_k_times
@@ -42,6 +47,8 @@ class TemporalSearchAgent:
         self.seen: dict[float, object] = {}     # timestamp -> image; its size is the budget used
         self.last_times: list[float] = []       # frames returned by the latest tool call
         self.candidates: list[list[float]] = [] # possible evidence segments found on the way
+        self.relation = parse_relation(sample.question) if self.cfg["use_follow"] else None
+        self.anchors: list[float] = []          # event moments that were already followed
         self.fresh = False                      # new targeted frames since the last verification?
         self.notes: list[str] = []
         self.trace: list[dict] = []
@@ -70,7 +77,8 @@ class TemporalSearchAgent:
 
     # ---- plan -------------------------------------------------------------------------------
     def plan(self, steps_left: int) -> dict:
-        tools = ([prompts.TOOL_SEARCH] if self.cfg["use_search"] else []) + [prompts.TOOL_ZOOM]
+        tools = [prompts.TOOL_FOLLOW.format(relation=self.relation[0], event=self.relation[1])] if self.relation else []
+        tools += ([prompts.TOOL_SEARCH] if self.cfg["use_search"] else []) + [prompts.TOOL_ZOOM]
         if self.fresh:
             tools.append(prompts.TOOL_ANSWER)
         text = self.vlm.generate([prompts.PLANNER.format(
@@ -81,15 +89,45 @@ class TemporalSearchAgent:
         return parse_json(text)
 
     # ---- act --------------------------------------------------------------------------------
+    def follow(self, event: str) -> None:
+        """Find an event, then look at the time right after (or before) it."""
+        relation, _, where = self.relation
+        times, scores = self.retriever.scores(self.video, [event])
+        if where is not None:  # the question says "at the start", "in the middle" or "at the end"
+            scores = scores - self.cfg["position_weight"] * np.abs((times + 0.5) / self.video.duration - where)
+        new = np.array([all(abs(t - a) >= 1.5 for a in self.anchors) for t in times])
+        hits = top_k_times(times[new], scores[new], min(self.cfg["anchor_candidates"], self.frames_left))
+        if not hits:
+            self.observe(f"follow '{event}'", [])
+            return
+        # The retriever proposes moments, the VLM checks in the frames which one shows the event.
+        frames = {t: self.video.frame(t) for t in hits}
+        self.seen.update(frames)
+        probs = [self.vlm.choose([frames[t], prompts.CHECK_EVENT.format(event=event)], ["Yes", "No"])[0] for t in hits]
+        anchor = hits[max(range(len(hits)), key=probs.__getitem__)]
+        self.anchors.append(anchor)
+        self.trace.append({"step": f"anchor '{event}'", "times": hits, "raw": str([round(p, 3) for p in probs])})
+
+        def window(t: float) -> list[float]:
+            w = self.cfg["follow_seconds"]
+            return parse_segment([t, t + w] if relation == "after" else [t - w, t], self.video.duration)
+
+        self.candidates += [window(t) for t in hits if t != anchor] + [window(anchor)]
+        self.observe(f"{relation} '{event}' at {anchor:.1f}s", uniform_times(*window(anchor), self.cfg["zoom_frames"]))
+
     def act(self, plan: dict) -> None:
         action = plan.get("action")
-        if action == "search" and self.cfg["use_search"] and plan.get("query"):
+        if action == "follow" and self.relation:
+            self.follow(str(plan.get("event") or self.relation[1]))
+        elif action == "search" and self.cfg["use_search"] and plan.get("query"):
             query = str(plan["query"])
             # The question keeps the context, the query names the action (as in DiffGround).
             times, scores = self.retriever.scores(self.video, [self.sample.question, query])
-            hits = top_k_times(times, scores, self.cfg["top_k"])
-            self.candidates += [peak_segment(times, scores, t) for t in hits]
-            self.observe(f"search '{query}'", hits)
+            self.candidates += [peak_segment(times, scores, t)
+                                for t in top_k_times(times, scores, self.cfg["top_k"])]
+            # Look only at moments that were not seen yet, so a repeated query still brings new frames.
+            new = np.array([all(abs(t - s) >= 0.5 for s in self.seen) for t in times])
+            self.observe(f"search '{query}'", top_k_times(times[new], scores[new], self.cfg["top_k"]))
         elif action == "zoom" and (seg := parse_segment([plan.get("t0"), plan.get("t1")], self.video.duration)):
             n = max(1, min(self.cfg["zoom_frames"], self.frames_left))
             self.candidates.append(seg)
@@ -162,9 +200,11 @@ class TemporalSearchAgent:
             plan = self.plan(self.cfg["max_steps"] - step)
             if plan.get("action") == "answer" and not self.fresh and self.frames_left > 0:
                 # An answer needs evidence that was looked up for it. Without any, treat the
-                # proposed segment as a hypothesis and look at it closely first.
+                # proposed segment as a hypothesis and look at it closely first. For after/before
+                # questions the evidence is next to the named event, so look there instead.
                 t0, t1 = parse_segment(plan.get("segment"), self.video.duration) or [0, self.video.duration]
-                plan = {"action": "zoom", "t0": t0, "t1": t1}
+                plan = ({"action": "follow"} if self.relation and not self.anchors
+                        else {"action": "zoom", "t0": t0, "t1": t1})
             if plan.get("action") != "answer":
                 if self.frames_left <= 0:
                     break
