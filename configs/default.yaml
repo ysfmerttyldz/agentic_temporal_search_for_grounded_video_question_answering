@@ -32,7 +32,8 @@ baseline:
 # 16 frames, because the agent looks at about 12, and because 32 frames at 1 fps are the whole video
 # for 4 in 10 questions, so choosing the best 32 would not choose anything.
 baseline_variants:
-  dense_1fps: {n_frames: 128, frames: dense}  # the whole video, one frame per second; n_frames is the cap
+  dense_1fps: {n_frames: 96, frames: dense}   # the whole video, one frame per second; n_frames is the cap
+  dense_64: {n_frames: 64, frames: dense}     # for 3-minute EgoSchema videos: more does not fit well on 12 GB
   uniform_16: {n_frames: 16}
   siglip_16: {n_frames: 16, frames: siglip}   # retrieval without an agent
   oracle_16: {n_frames: 16, frames: oracle}   # upper bound: evidence is given, never a competitor

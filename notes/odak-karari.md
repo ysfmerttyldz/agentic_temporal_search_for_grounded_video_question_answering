@@ -49,14 +49,14 @@ Araç val'de kazanç getirmezse izlere bakıp bir kez düzelteceğiz. Yine olmaz
 
 | Baseline | Modelin gördüğü | Sorusu |
 |---|---|---|
-| `dense_1fps` | Videonun tamamı, saniyede bir kare (en fazla 128) | Model her şeyi görebiliyorsa aramaya gerek var mı? |
+| `dense_1fps` | Videonun tamamı, saniyede bir kare (en fazla 96) | Model her şeyi görebiliyorsa aramaya gerek var mı? |
 | `baseline` (`uniform_32`) | Eşit aralıklı 32 kare | Ana baseline, ajanın kare bütçesiyle aynı |
 | `uniform_16` | Eşit aralıklı 16 kare | Ajanın gerçekten baktığı kare sayısına yakın |
 | `siglip_16` | Soruya en benzeyen 16 kare | Ajan olmadan yalnızca arama yeter mi? |
 
 **Bütün ham kareler neden değil?** Önce/sonra sorularının videoları ortanca yaklaşık 1.000 kare, EgoSchema videoları yaklaşık 5.400 kare. Bu kadar kare 12 GB'lık karta ve modelin bağlamına sığmaz. Saniyede bir kare, videonun tamamını görmenin yapılabilir hali.
 
-**`dense_1fps` ile 32 kare ne kadar farklı?** Test sorularında ortanca video 33 saniye, yani çoğu soruda iki yöntem birbirine yakın. Asıl fark uzun videolarda: soruların %10'unda video 84 saniyeden uzun. EgoSchema'da (180 saniye) fark daha da belirgin olur, orada 128 kare sınırı devreye girer.
+**`dense_1fps` ile 32 kare ne kadar farklı?** Test sorularında ortanca video 33 saniye, yani çoğu soruda iki yöntem birbirine yakın. Asıl fark uzun videolarda: soruların %10'unda video 84 saniyeden uzun. EgoSchema'da (180 saniye) fark daha da belirgin olur, orada en fazla 64 kare kullanılıyor: 128 kare 12 GB belleği dolduruyor ve soru başına 95 saniye sürüyor.
 
 ## Verimlilik
 
