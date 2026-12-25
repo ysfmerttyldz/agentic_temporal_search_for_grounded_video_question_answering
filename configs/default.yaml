@@ -15,7 +15,7 @@ model:
   frame_size: 448         # longest side in pixels
 
 retriever:
-  name: google/siglip-base-patch16-224
+  name: google/siglip2-base-patch16-224
   fps: 1.0
   cache_dir: .cache/siglip
 
@@ -28,14 +28,19 @@ agent:
   max_steps: 5
   top_k: 4                # frames returned by one search
   zoom_frames: 6          # default frames returned by one zoom
-  confidence: 0.7         # verifier confidence needed to stop
+  max_candidates: 5       # evidence segments judged at the end
+  confidence: 0.7         # verifier confidence needed to stop (choose on val)
   use_search: true
   use_verify: true
+  score_segments: true    # judge candidate segments; false = trust the planner's segment
+  verbal_confidence: false # true = the model states its own confidence instead of option probabilities
 
 # Each entry overrides keys of `agent`. Run with: scripts/run.py --method agent --ablation NAME
 ablations:
   no_search: {use_search: false}
   no_verify: {use_verify: false}
+  no_segment_scoring: {score_segments: false}
+  verbal_confidence: {verbal_confidence: true}
   frames_16: {max_frames: 16}
 
 # The model runs locally (actual API spend: 0). The notebook also reports what the same token

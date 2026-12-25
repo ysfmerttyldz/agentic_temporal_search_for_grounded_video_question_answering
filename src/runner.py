@@ -13,7 +13,7 @@ import yaml
 from tqdm.auto import tqdm
 
 from src.agent.loop import run_agent
-from src.baselines.single_pass import run_single_pass
+from src.baselines.single_pass import run_blind, run_single_pass
 from src.config import ROOT
 from src.data.samples import Sample
 from src.eval.metrics import evaluate
@@ -21,7 +21,7 @@ from src.models.vlm import Meter
 from src.video.frames import Video
 from src.video.retriever import MockRetriever, SiglipRetriever
 
-METHODS = {"baseline": run_single_pass, "agent": run_agent}
+METHODS = {"blind": run_blind, "baseline": run_single_pass, "agent": run_agent}
 
 
 def build_retriever(cfg: dict):
@@ -33,7 +33,7 @@ def build_retriever(cfg: dict):
 
 def run_id(method: str, cfg: dict, label: str | None = None) -> str:
     """Readable name plus a hash of every setting that can change the predictions."""
-    keys = ["seed", "data", "model", method] + (["retriever"] if method == "agent" else [])
+    keys = ["seed", "data", "model"] + {"blind": [], "baseline": ["baseline"], "agent": ["agent", "retriever"]}[method]
     digest = hashlib.md5(json.dumps({k: cfg[k] for k in keys}, sort_keys=True).encode()).hexdigest()[:8]
     d = cfg["data"]
     return "_".join(filter(None, [cfg["model"]["backend"], d["dataset"], d["split"], method, label, digest]))

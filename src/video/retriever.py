@@ -21,6 +21,19 @@ def top_k_times(times: np.ndarray, scores: np.ndarray, k: int, min_gap: float = 
     return sorted(picked)
 
 
+def peak_segment(times: np.ndarray, scores: np.ndarray, t: float) -> list[float]:
+    """Contiguous span around t whose scores stay above half of the peak's height over the mean."""
+    i = int(np.abs(times - t).argmin())
+    level = scores.mean() + 0.5 * (scores[i] - scores.mean())
+    a = b = i
+    while a > 0 and scores[a - 1] >= level:
+        a -= 1
+    while b < len(times) - 1 and scores[b + 1] >= level:
+        b += 1
+    half = (times[1] - times[0]) / 2 if len(times) > 1 else 0.5
+    return [float(max(0.0, times[a] - half)), float(times[b] + half)]
+
+
 class SiglipRetriever:
     """SigLIP embeddings at a fixed frame rate, cached on disk per video."""
 
@@ -57,17 +70,18 @@ class SiglipRetriever:
         np.savez(path, times=times, feats=feats)
         return times, feats
 
-    def search(self, video: Video, text: str, k: int) -> list[float]:
+    def scores(self, video: Video, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        """Frame times and their similarity to the sum of the text embeddings."""
         times, feats = self.index(video)
-        tokens = self.processor(text=[text], padding="max_length", truncation=True, return_tensors="pt")
-        query = self._encode("get_text_features", **tokens)[0]
-        return top_k_times(times, feats @ query, k)
+        tokens = self.processor(text=[t.lower() for t in texts], padding="max_length", max_length=64,
+                                truncation=True, return_tensors="pt")
+        return times, feats @ self._encode("get_text_features", **tokens).sum(axis=0)
 
 
 class MockRetriever:
     """Deterministic pseudo-random scores. For tests only."""
 
-    def search(self, video: Video, text: str, k: int) -> list[float]:
+    def scores(self, video: Video, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
         times = np.arange(0, video.duration, 1.0)
-        seed = int(hashlib.md5(text.encode()).hexdigest()[:8], 16)
-        return top_k_times(times, np.random.default_rng(seed).random(len(times)), k)
+        seed = int(hashlib.md5(" ".join(texts).encode()).hexdigest()[:8], 16)
+        return times, np.random.default_rng(seed).random(len(times))

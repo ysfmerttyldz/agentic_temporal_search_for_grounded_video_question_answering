@@ -17,13 +17,13 @@ Question + 5 options
   │
   └─► Planner loop (max 5 steps / 32 frames)
         │  actions:
-        │   • search(query)  → SigLIP top-k timestamps
+        │   • search(query)  → SigLIP2 top-k timestamps
         │   • zoom(t0, t1)   → dense sampling inside a segment
         │   • answer         → verifier re-checks the evidence frames
         │
         ├─ stop: verifier confident  OR  same answer twice in a row  OR  budget used up
         ▼
-  Answer  +  evidence segment [t0, t1]
+  Judge candidate segments → Answer  +  evidence segment [t0, t1]
 ```
 
 ## Datasets
@@ -49,7 +49,7 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 Everything runs locally on a single 12 GB GPU:
 
 - **VLM, planner and verifier:** Qwen2.5-VL-7B, 4-bit bitsandbytes (smaller option: Qwen2.5-VL-3B)
-- **Frame retrieval:** SigLIP
+- **Frame retrieval:** SigLIP2
 
 Backends share one `generate(content)` call in `src/models/vlm.py`, so an API model can be added there.
 
@@ -70,6 +70,7 @@ src/
   agent/          prompts and search loop
   eval/           QA and grounding metrics, cost estimate
   runner.py       runs a method, saves predictions and traces, resumes after a stop
+docs/         RESEARCH.md            literature, published numbers and design decisions
 tests/        fast tests without dataset, GPU or model download
 data/         datasets (git-ignored, see data/README.md)
 results/      runs/<run_id>/{config.yaml, preds.jsonl, traces.jsonl, metrics.json} (git-ignored)
@@ -96,9 +97,10 @@ If the data is in another folder, set `AID401_DATA` to its path. No API key is n
 pytest                                                     # seconds, no GPU
 python scripts/run.py --method agent --backend mock --n 3  # plumbing check on real videos
 
+python scripts/run.py --method blind        # control without frames
 python scripts/run.py --method baseline
 python scripts/run.py --method agent
-python scripts/run.py --method agent --ablation no_search  # no_verify, frames_16
+python scripts/run.py --method agent --ablation no_search  # see configs/default.yaml for all
 ```
 
 The notebook runs all of this in order. `AID401_N` sets the number of questions and `AID401_BACKEND=mock` checks the notebook without a GPU. **Mock numbers are meaningless and must never be reported.**

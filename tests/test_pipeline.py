@@ -14,7 +14,7 @@ from src.models.vlm import Generation, MockVLM
 from src.parsing import parse_answer, parse_json, parse_segment
 from src.runner import run_method
 from src.video.frames import Video, uniform_times
-from src.video.retriever import MockRetriever, top_k_times
+from src.video.retriever import MockRetriever, peak_segment, top_k_times
 
 
 @pytest.fixture
@@ -45,6 +45,12 @@ class Scripted:
         reply = (next(self.planner) if "ROLE: planner" in text
                  else next(self.verifier) if "ROLE: verifier" in text else "note")
         return Generation(reply, 1, 1).text
+
+    def choose(self, content, labels):
+        """Verifier: next scripted probabilities. Judge: prefers the segment that starts at 1 s."""
+        if labels == ["Yes", "No"]:
+            return [0.9, 0.1] if "from 1.0s" in content[-1] else [0.2, 0.8]
+        return next(self.verifier)
 
 
 def agent(sample, cfg, planner, verifier):
@@ -94,21 +100,22 @@ ANSWER = '{"action": "answer", "answer": "B", "segment": [1, 6]}'
 
 
 def test_agent_stops_when_confident(sample, cfg):
-    p = agent(sample, cfg, [ANSWER], ['{"answer": "C", "confidence": 0.9, "segment": [2, 5]}'])
-    assert (p.stop, p.answer, p.segment) == ("confident", 2, [2, 5])
+    p = agent(sample, cfg, [ANSWER], [[0.05, 0.05, 0.9, 0, 0]])
+    assert (p.stop, p.answer, p.segment) == ("confident", 2, [1, 6])
 
 
 def test_agent_stops_on_repeated_answer(sample, cfg):
     p = agent(sample, cfg, [ANSWER, '{"action": "search", "query": "dog"}', ANSWER],
-              ['{"answer": "B", "confidence": 0.2}'] * 2)
+              [[0.2, 0.4, 0.2, 0.1, 0.1]] * 2)
     assert (p.stop, p.answer) == ("repeated", 1)
 
 
 def test_agent_respects_budget_and_survives_garbage(sample, cfg):
     zooms = [f'{{"action": "zoom", "t0": {i}, "t1": {i + 3}}}' for i in range(20)]
     cfg["agent"] |= {"max_frames": 16, "max_steps": 20}
-    p = agent(sample, cfg, zooms, ['{"answer": "A", "confidence": 0.1}'])
+    p = agent(sample, cfg, zooms, [[0.3, 0.2, 0.2, 0.2, 0.1]])
     assert (p.stop, p.n_frames) == ("budget", 16)
+    cfg["agent"]["verbal_confidence"] = True
     p = agent(sample, cfg, ["garbage"] * 20, ["garbage"])
     assert (p.stop, p.answer) == ("budget", None) and p.segment
 
@@ -117,12 +124,24 @@ def test_ablations(sample, cfg):
     p = agent(sample, apply_ablation(cfg, "no_verify"), [ANSWER], [])
     assert (p.stop, p.answer) == ("planner", 1)
     p = agent(sample, apply_ablation(cfg, "no_search"), ['{"action": "search", "query": "x"}', ANSWER],
-              ['{"answer": "B", "confidence": 1}'])
+              [[0, 1, 0, 0, 0]])
     assert p.trace[2]["step"] == "invalid_action"
 
 
+def test_judge_picks_the_best_segment(sample, cfg):
+    plans = ['{"action": "zoom", "t0": 1, "t1": 5}', '{"action": "answer", "answer": "A", "segment": [10, 18]}']
+    assert agent(sample, cfg, plans, [[1, 0, 0, 0, 0]]).segment == [1, 5]
+    off = apply_ablation(cfg, "no_segment_scoring")
+    assert agent(sample, off, plans, [[1, 0, 0, 0, 0]]).segment == [10, 18]
+
+
+def test_peak_segment():
+    times, scores = np.arange(6.0), np.array([0, 0, 8, 10, 0, 0.0])
+    assert peak_segment(times, scores, 3) == [1.5, 3.5]
+
+
 def test_runner_resumes(sample, cfg, tmp_path):
-    for method in ("baseline", "agent"):
+    for method in ("blind", "baseline", "agent"):
         first = run_method(method, [sample], MockVLM(), MockRetriever(), cfg, out_root=tmp_path)
         again = run_method(method, [sample], None, None, cfg, out_root=tmp_path)  # nothing left to run
         assert first == again

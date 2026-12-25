@@ -1,4 +1,8 @@
-"""Vision-language model backends behind one call: generate(content) -> Generation."""
+"""Vision-language model backends behind two calls.
+
+generate(content)        -> free text
+choose(content, labels)  -> probability of each label as the next token (one forward pass)
+"""
 
 from __future__ import annotations
 
@@ -18,6 +22,13 @@ class Generation:
     output_tokens: int
 
 
+@dataclass
+class Choice:
+    probs: list[float]       # sums to 1 over the given labels
+    input_tokens: int
+    output_tokens: int = 1
+
+
 class QwenVLM:
     """Local Hugging Face VLM (Qwen2.5-VL by default). Greedy decoding, so runs are repeatable."""
 
@@ -28,19 +39,32 @@ class QwenVLM:
         self.processor = AutoProcessor.from_pretrained(name)
         self.model = AutoModelForImageTextToText.from_pretrained(name, dtype="auto", device_map="auto").eval()
 
+    def _inputs(self, content: Content):
+        parts = [{"type": "image", "image": c} if isinstance(c, Image.Image) else {"type": "text", "text": c}
+                 for c in content]
+        return self.processor.apply_chat_template(
+            [{"role": "user", "content": parts}], tokenize=True, add_generation_prompt=True,
+            return_dict=True, return_tensors="pt").to(self.model.device)
+
     def generate(self, content: Content) -> Generation:
         import torch
 
-        parts = [{"type": "image", "image": c} if isinstance(c, Image.Image) else {"type": "text", "text": c}
-                 for c in content]
-        inputs = self.processor.apply_chat_template(
-            [{"role": "user", "content": parts}], tokenize=True, add_generation_prompt=True,
-            return_dict=True, return_tensors="pt").to(self.model.device)
+        inputs = self._inputs(content)
         with torch.inference_mode():
             out = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False)
         n_in = inputs["input_ids"].shape[1]
         new = out[0, n_in:]
         return Generation(self.processor.decode(new, skip_special_tokens=True), n_in, len(new))
+
+    def choose(self, content: Content, labels: list[str]) -> Choice:
+        import torch
+
+        ids = [self.processor.tokenizer.encode(x, add_special_tokens=False) for x in labels]
+        assert all(len(i) == 1 for i in ids), f"labels must be single tokens: {labels}"
+        inputs = self._inputs(content)
+        with torch.inference_mode():
+            logits = self.model(**inputs, logits_to_keep=1).logits[0, -1].float()
+        return Choice(logits[[i[0] for i in ids]].softmax(-1).tolist(), inputs["input_ids"].shape[1])
 
 
 class MockVLM:
@@ -62,6 +86,10 @@ class MockVLM:
         out = json.dumps(reply)
         return Generation(out, len(text) // 4, len(out) // 4)
 
+    def choose(self, content: Content, labels: list[str]) -> Choice:
+        n = len(labels)
+        return Choice([0.5] + [0.5 / (n - 1)] * (n - 1), sum(len(c) for c in content if isinstance(c, str)) // 4)
+
 
 class Meter:
     """Wraps a VLM and adds up calls, tokens and time for one question."""
@@ -71,13 +99,19 @@ class Meter:
         self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "model_seconds": 0.0}
 
     def generate(self, content: Content) -> str:
+        return self._timed(self.vlm.generate, content).text
+
+    def choose(self, content: Content, labels: list[str]) -> list[float]:
+        return self._timed(self.vlm.choose, content, labels).probs
+
+    def _timed(self, call, *args):
         start = time.perf_counter()
-        g = self.vlm.generate(content)
+        g = call(*args)
         self.usage["calls"] += 1
         self.usage["input_tokens"] += g.input_tokens
         self.usage["output_tokens"] += g.output_tokens
         self.usage["model_seconds"] += time.perf_counter() - start
-        return g.text
+        return g
 
 
 def build_vlm(cfg: dict):

@@ -1,7 +1,7 @@
 """Agentic temporal search: observe -> plan -> act -> verify, until confident or out of budget.
 
 Stopping rule (first one that applies):
-  confident  the verifier's confidence reaches the threshold
+  confident  the probability of the verifier's option letter reaches the threshold
   repeated   the verifier gives the same answer twice in a row
   planner    the planner answers and verification is switched off (ablation)
   budget     no frames or steps left; the verifier gives a final answer
@@ -14,6 +14,7 @@ from src.data.samples import LETTERS, Sample
 from src.parsing import parse_answer, parse_float, parse_json, parse_segment
 from src.prediction import Prediction, with_timestamps
 from src.video.frames import Video, uniform_times
+from src.video.retriever import peak_segment, top_k_times
 
 MAX_VERIFY_FRAMES = 8
 
@@ -24,6 +25,7 @@ class TemporalSearchAgent:
         self.cfg = cfg["agent"]
         self.seen: dict[float, object] = {}     # timestamp -> image; its size is the budget used
         self.last_times: list[float] = []       # frames returned by the latest tool call
+        self.candidates: list[list[float]] = [] # possible evidence segments found on the way
         self.notes: list[str] = []
         self.trace: list[dict] = []
 
@@ -62,35 +64,72 @@ class TemporalSearchAgent:
         action = plan.get("action")
         if action == "search" and self.cfg["use_search"] and plan.get("query"):
             query = str(plan["query"])
-            self.observe(f"search '{query}'", self.retriever.search(self.video, query, self.cfg["top_k"]))
+            # The question keeps the context, the query names the action (as in DiffGround).
+            times, scores = self.retriever.scores(self.video, [self.sample.question, query])
+            hits = top_k_times(times, scores, self.cfg["top_k"])
+            self.candidates += [peak_segment(times, scores, t) for t in hits]
+            self.observe(f"search '{query}'", hits)
         elif action == "zoom" and (seg := parse_segment([plan.get("t0"), plan.get("t1")], self.video.duration)):
             n = max(1, min(self.cfg["zoom_frames"], self.frames_left))
+            self.candidates.append(seg)
             self.observe(f"zoom {seg[0]:.1f}-{seg[1]:.1f}s", uniform_times(*seg, n))
         else:
             self.notes.append("[error] Invalid action. Reply with one of the listed JSON actions.")
             self.trace.append({"step": "invalid_action"})
 
     # ---- check ------------------------------------------------------------------------------
+    def seen_in(self, t0: float, t1: float, limit: int = MAX_VERIFY_FRAMES) -> dict:
+        """At most `limit` already seen frames inside [t0, t1], evenly spread."""
+        times = [t for t in sorted(self.seen) if t0 <= t <= t1]
+        if len(times) > limit:
+            times = [times[round(i * (len(times) - 1) / (limit - 1))] for i in range(limit)]
+        return {t: self.seen[t] for t in times}
+
     def verify(self, segment: list[float] | None) -> dict:
-        """Re-answer from already seen frames, preferring those inside the proposed segment."""
-        times = sorted(self.seen)
-        if segment:
-            times = [t for t in times if segment[0] <= t <= segment[1]] or times
-        if len(times) > MAX_VERIFY_FRAMES:
-            times = [times[round(i * (len(times) - 1) / (MAX_VERIFY_FRAMES - 1))] for i in range(MAX_VERIFY_FRAMES)]
-        text = self.vlm.generate(with_timestamps({t: self.seen[t] for t in times}) + [prompts.VERIFIER.format(
-            duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes))])
-        self.trace.append({"step": "verify", "times": times, "raw": text})
-        r = parse_json(text)
-        return {"answer": parse_answer(r.get("answer")),
-                "confidence": parse_float(r.get("confidence"), 0.0),
-                "segment": parse_segment(r.get("segment"), self.video.duration) or segment,
-                "missing": r.get("missing", "")}
+        """Re-answer from the frames themselves. No new frames are used."""
+        frames = self.seen_in(*(segment or [0, self.video.duration])) or self.seen_in(0, self.video.duration)
+        context = dict(duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes))
+        if self.cfg["verbal_confidence"]:
+            text = self.vlm.generate(with_timestamps(frames) + [prompts.VERIFIER.format(**context)])
+            r = parse_json(text)
+            check = {"answer": parse_answer(r.get("answer")), "confidence": parse_float(r.get("confidence"), 0.0)}
+            hint = f"Missing: {r.get('missing') or 'not stated'}"
+        else:
+            probs = self.vlm.choose(with_timestamps(frames) + [prompts.CHECK_ANSWER.format(**context)],
+                                    list(LETTERS[:len(self.sample.options)]))
+            text = [round(p, 3) for p in probs]
+            first, second = sorted(range(len(probs)), key=lambda i: -probs[i])[:2]
+            check = {"answer": first, "confidence": probs[first]}
+            hint = f"The alternative is {LETTERS[second]}. Look for evidence that separates the two."
+        self.trace.append({"step": "verify", "times": list(frames), "raw": str(text), **check})
+        return {**check, "segment": segment, "hint": hint}
+
+    def ground(self, answer: int | None, proposed: list[float] | None) -> list[float]:
+        """Pick the evidence segment by the probability of "Yes" (idea of VideoMind's verifier).
+
+        Candidates are the planner's segment, zoomed spans and peaks of the search scores. Each is
+        judged on the seen frames inside the segment widened by 50 % on both sides.
+        """
+        fallback = parse_segment([min(self.last_times), max(self.last_times)], self.video.duration)
+        candidates = ([proposed] if proposed else []) + self.candidates[::-1]  # latest first
+        unique = []
+        for c in (parse_segment(c, self.video.duration) for c in candidates):
+            if c not in unique and self.seen_in(*c):
+                unique.append(c)
+        if not self.cfg["score_segments"] or answer is None or len(unique) < 2:
+            return proposed or (unique[0] if unique else fallback)
+        scores = []
+        for t0, t1 in unique[:self.cfg["max_candidates"]]:
+            pad = (t1 - t0) / 2
+            frames = with_timestamps(self.seen_in(t0 - pad, t1 + pad))
+            scores.append(self.vlm.choose(frames + [prompts.CHECK_SEGMENT.format(
+                question=self.sample.prompt(), answer=self.sample.options[answer], t0=t0, t1=t1)], ["Yes", "No"])[0])
+        best = max(range(len(scores)), key=scores.__getitem__)
+        self.trace.append({"step": "ground", "raw": str([[c, round(p, 3)] for c, p in zip(unique, scores)])})
+        return unique[best]
 
     def finish(self, answer: int | None, segment: list[float] | None, stop: str) -> Prediction:
-        if segment is None:  # fall back to the span of the frames returned by the last tool call
-            segment = parse_segment([min(self.last_times), max(self.last_times)], self.video.duration)
-        return Prediction(answer, segment, len(self.seen), stop, self.trace)
+        return Prediction(answer, self.ground(answer, segment), len(self.seen), stop, self.trace)
 
     # ---- loop -------------------------------------------------------------------------------
     def run(self) -> Prediction:
@@ -114,11 +153,11 @@ class TemporalSearchAgent:
                     return self.finish(check["answer"], check["segment"], "repeated")
                 last = check
                 self.notes.append(f"[verifier] leans to {LETTERS[check['answer']]} with confidence "
-                                  f"{check['confidence']:.2f}. Missing: {check['missing'] or 'not stated'}")
-        final = self.verify(last["segment"] if last else None)
+                                  f"{check['confidence']:.2f}. {check['hint']}")
+        final = self.verify(None)
         if final["answer"] is None and last:
             final = last
-        return self.finish(final["answer"], final["segment"], "budget")
+        return self.finish(final["answer"], last["segment"] if last else None, "budget")
 
 
 def run_agent(sample: Sample, video: Video, vlm, cfg: dict, retriever=None) -> Prediction:

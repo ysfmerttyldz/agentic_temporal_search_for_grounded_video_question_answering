@@ -38,7 +38,10 @@ def evaluate(records: list[dict]) -> dict:
             iops.append(max(p[1] for p in pairs))
         out |= {"mIoP": _mean(iops), "IoP@0.5": _mean(x >= 0.5 for x in iops),
                 "mIoU": _mean(ious), "IoU@0.5": _mean(x >= 0.5 for x in ious),
-                "Acc@GQA": _mean(c and x >= 0.5 for (c, _), x in zip(grounded, iops))}
+                "Acc@GQA": _mean(c and x >= 0.5 for (c, _), x in zip(grounded, iops)),
+                # IoP rewards very short segments, so also report a version based on IoU
+                # (threshold 0.3 as in DiffGround, arXiv 2610.25570).
+                "Acc@GQA_IoU": _mean(c and x >= 0.3 for (c, _), x in zip(grounded, ious))}
     for key in ("n_frames", "calls", "input_tokens", "output_tokens", "model_seconds"):
         out[f"avg_{key}"] = sum(r[key] for r in records) / len(records)
     return out

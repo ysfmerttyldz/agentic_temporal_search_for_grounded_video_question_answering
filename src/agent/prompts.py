@@ -20,9 +20,26 @@ You may look at {frames_left} more frames and have {steps_left} steps left. Choo
 The segment is the time span in seconds that shows the evidence. Do not repeat an action.
 Reply with JSON only."""
 
-TOOL_SEARCH = '- search(query): frames that best match a short visual description: {"action": "search", "query": "<text>"}'
+TOOL_SEARCH = '- search(query): frames that best match a short description of a visible action: {"action": "search", "query": "<text>"}'
 TOOL_ZOOM = '- zoom(t0, t1): look closely at a time span: {"action": "zoom", "t0": <start>, "t1": <end>}'
 
+CHECK_ANSWER = """ROLE: verifier
+The images are frames of one video of {duration:.0f} seconds, each preceded by its timestamp.
+{question}
+
+Notes from the search:
+{notes}
+
+Answer the question from the frames. Reply with the option letter only."""
+
+CHECK_SEGMENT = """ROLE: judge
+The images are frames of one video, each preceded by its timestamp.
+{question}
+Answer: {answer}
+
+Do the frames from {t0:.1f}s to {t1:.1f}s show the moment that supports this answer? Reply with Yes or No only."""
+
+# Only used by the `verbal_confidence` ablation: the model states its own confidence.
 VERIFIER = """ROLE: verifier
 The images are the evidence frames of a video of {duration:.0f} seconds, each preceded by its timestamp.
 {question}

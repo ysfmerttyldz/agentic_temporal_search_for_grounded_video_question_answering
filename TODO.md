@@ -11,11 +11,12 @@ The submission announcement replaces the project brief where they differ: the re
 - [x] Loaders, frame extraction, SigLIP retriever, VLM wrapper, baseline, agent loop, metrics, cost estimate
 - [x] Metrics cross-checked against the official NExT-GQA script
 - [x] Notebook runs top to bottom with the mock backend
-- [x] Report skeleton in ICLR 2027 style
+- [x] Literature review and design update, see [docs/RESEARCH.md](docs/RESEARCH.md)
+- [x] Report skeleton (the report is written last, after the results) in ICLR 2027 style
 
 ## 1. First real run (26–27 December)
 
-- [ ] Free the GPU, download Qwen2.5-VL-7B 4-bit (~6 GB) and SigLIP
+- [ ] Free the GPU, download Qwen2.5-VL-7B 4-bit (6.9 GB) and SigLIP2 (~1.5 GB)
 - [ ] Baseline and agent on 10 val questions; read every trace (YB)
 - [ ] Measure memory and seconds per question, then fix the number of questions; use the 3B model if 7B does not fit (YB)
 - [ ] Fix prompts on **val only** (both)
@@ -23,7 +24,7 @@ The submission announcement replaces the project brief where they differ: the re
 ## 2. Final runs (28–30 December)
 
 - [ ] Freeze config, set the notebook to the `test` split
-- [ ] Baseline, agent and the three ablations on the same test questions (YM)
+- [ ] Baseline, agent and the five ablations on the same test questions (YM)
 - [ ] Optional, only if time allows: NExT-QA descriptive, EgoSchema, API model comparison
 - [ ] Error analysis: right answer with wrong evidence and the reverse (both)
 
