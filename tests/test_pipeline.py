@@ -184,7 +184,7 @@ def test_baseline_variants_pick_their_frames(sample, cfg):
         with Video(sample.video_path) as v:
             c = apply_ablation(cfg, name)["baseline"]
             times[name] = pick_times(sample, v, MockRetriever(), c["frames"], c["n_frames"])
-        assert len(set(times[name])) == 16
+        assert len(set(times[name])) == (20 if name == "dense_1fps" else 16)  # the video has 20 seconds
     assert all(2 <= t <= 7 for t in times["oracle_16"])  # the true segment is 2-7 s
     ts, scores = MockRetriever().scores(v, [sample.question])
     left_out = [x for t, x in zip(ts, scores) if t not in times["siglip_16"]]

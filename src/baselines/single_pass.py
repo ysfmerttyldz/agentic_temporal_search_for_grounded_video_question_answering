@@ -1,6 +1,7 @@
 """Baselines: one VLM call, no tools and no second look.
 
-They differ only in the frames: uniform (main baseline), the frames most similar to the question
+They differ only in the frames: uniform (main baseline), the whole video at one
+frame per second, the frames most similar to the question
 (retrieval without an agent) or frames of the true evidence (upper bound).
 """
 
@@ -37,6 +38,8 @@ def pick_times(sample: Sample, video: Video, retriever, how: str, n: int) -> lis
     if how == "siglip":
         times, scores = retriever.scores(video, [sample.question])
         return top_k_times(times, scores, n, min_gap=0)
+    if how == "dense":  # one frame per second; only videos longer than n seconds are thinned out
+        return uniform_times(0, video.duration, min(n, max(1, round(video.duration))))
     if how == "oracle":
         # Spread the frames over all true segments in proportion to their length.
         total = sum(b - a for a, b in sample.segments)
