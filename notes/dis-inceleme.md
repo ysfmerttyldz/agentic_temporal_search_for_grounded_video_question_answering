@@ -76,3 +76,12 @@ Puan farkı hiçbir şey söylemiyor. Olayın görünürlüğü zayıf ama işe 
 ## Sonraya bıraktıklarımız
 
 Kanıtı çıkarıp yeniden sorma deneyi (zaman kalırsa), farklı pencere uzunlukları, kalibrasyon grafiği. Streamlit arayüzü ve başlık değişikliği planda yok.
+
+# Üçüncü ve dördüncü dış inceleme
+
+**Tarih:** 26 Aralık 2026 gecesi.
+
+- **Aralık uzunluğunu eşitleme** önerisi yapıldı ve ana sonucumuzu değiştirdi (8. bulgu).
+- **Tarama ajanı için puanlama önerileri**, kayıtlı klip eğrilerinde GPU'suz karşılaştırılacak: olayla cevabın aynı klipte sayılıp sayılmaması, olaydan uzaklaştıkça azalan ağırlık, şık puanlarını ham / z-puanı / sıra / tepe belirginliği ile ölçekleme.
+- **Doğrulayıcının kendi hatasını güçlendirmesi** uyarısı haklı: ilk tahmin ile yakın bakış aynı modelden geliyor. Döngülü ve döngüsüz sonuç karşılaştırılacak.
+- Denenen kural sayısı çok (1.632) ve soru az (100). Bu yüzden kural, videoların bir bölümünde seçilip kalanında ölçülüyor, asıl karar hiç bakılmamış 200 soruda.

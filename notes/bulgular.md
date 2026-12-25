@@ -1,6 +1,6 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 01.15. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 01.40. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
 > **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
@@ -80,17 +80,23 @@ Acc@GQA farkları: yeni ajan − genel ajan 0,0 (−8,0 ile +8,0), sabit adıml�
 
 Sonuç: ana karşılaştırmaya **"baseline + 5 saniyelik aralık"** da eklenmeli, yoksa kazancımızı olduğundan büyük gösteririz. Bu bölümdeki güven aralıkları video bazında hesaplandı.
 
+**9. Önce/sonra sorularında doğruluk bizi ayırt edemez, kanıt ayırt edebilir.** Videoyu hiç görmeden %50 doğru yapılıyor. Doğru kanıt eline verildiğinde bile model %80'de kalıyor. Baseline 71, sabit yöntem 75: ikisi arasında oynanacak alan en çok 9 puan. Kanıtta ise en iyi yöntem 32'de, tavan 80. **İyileştirme çabası kanıta harcanmalı.**
+
+**10. Yalnızca SigLIP ile kare seçmek öne geçirmiyor.** Aynı 16 karede doğruluk 74'e 72, Acc@GQA 25'e 24, yani eşit aralıklı kareden ayırt edilemiyor. Sabit adımlı arama ondan 7–8 puan önde görünüyor (uzunluklar eşitken), ama güven aralığı sıfırı hâlâ içeriyor.
+
+**11. 16 kare 32 kare kadar iyi görünüyor.** Doğruluk 72'ye 71, süre 4,5 saniyeye yaklaşık 8 saniye. Acc@GQA 24'e 28.
+
 ## Umut veren ama kanıtlanmamış
 
-**9. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
+**12. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
 
 ## Ajanın kaybettiği yerler
 
 Yeni ajan, 100 önce/sonra sorusu:
 
-**10. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
+**13. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
 
-**11. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
+**14. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
 
 | Üç adaydan hangisi? | Oran |
 |---|---|
@@ -98,9 +104,9 @@ Yeni ajan, 100 önce/sonra sorusu:
 | Modelin seçtiği | %43 |
 | En iyisi (üst sınır) | %73 |
 
-**12. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
+**15. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
 
-11 ve 12 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
+14 ve 15 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
 
 ## Yeni ajanın sayıları
 
@@ -119,4 +125,4 @@ Karşılaştırma bittikten sonra, yalnızca `val` üzerinde:
 
 ## Raporda nasıl kullanırız?
 
-Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 6, 7, 8, 10 ve 12 numaralı bulgular tartışma bölümünün temeli olabilir.
+Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 6, 7, 8, 9, 13 ve 15 numaralı bulgular tartışma bölümünün temeli olabilir.

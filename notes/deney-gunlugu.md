@@ -71,7 +71,7 @@ Ajan eksi baseline, %95 güven aralığı:
 
 ## 5. Önce/sonra karşılaştırması: 100 soru
 
-Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aralıklı 16 kare, doğru kanıt (üst sınır) ve kontrol, hepsi aynı sorularda. **Koşu sürüyor** (26 Aralık, 01.15). İlk deneme bellek hatasıyla durdu, aşağıya bakın.
+Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aralıklı 16 kare, doğru kanıt (üst sınır) ve kontrol, hepsi aynı sorularda. **Tamamlandı** (26 Aralık, 01.37). İlk deneme bellek hatasıyla durdu, aşağıya bakın.
 
 | Yöntem | Durum | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Farklı kare | Gönderilen görüntü | Çağrı | Süre/soru |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -79,9 +79,35 @@ Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aral
 | Sabit adımlı (`no_planner`) | bitti | 75,0 | 32,0 | 31,0 | 35,3 | 25,1 | 16,9 | 51,7 | 9,9 | 21,3 sn |
 | Genel ajan (`no_follow`) | bitti | 72,0 | 20,0 | 16,0 | 26,3 | 15,3 | 13,9 | 35,0 | 10,4 | 23,0 sn |
 | Baseline | bitti | 71,0 | 28,0 | 8,0 | 33,6 | 11,2 | 32,0 | 32,0 | 1,0 | yaklaşık 8 sn |
-| `siglip_16`, `uniform_16`, `oracle_16`, `blind` | sırada | | | | | | | | | |
+| SigLIP ile 16 kare (`siglip_16`) | bitti | 74,0 | 25,0 | 10,0 | 30,4 | 12,2 | 15,8 | 15,8 | 1,0 | 4,4 sn |
+| Eşit aralıklı 16 kare (`uniform_16`) | bitti | 72,0 | 24,0 | 13,0 | 30,5 | 12,9 | 16,0 | 16,0 | 1,0 | 4,5 sn |
+| Doğru kanıt verilmiş 16 kare (`oracle_16`, üst sınır) | bitti | 80,0 | – | – | – | – | 16,0 | 16,0 | 1,0 | 4,5 sn |
+| Videoyu görmeden (`blind`) | bitti | 50,0 | 4,0 | 0,0 | 10,7 | 1,8 | 0 | 0 | 1,0 | 0,1 sn |
 
-Aralık uzunlukları eşitlenince ne olduğu ve yorumu: [bulgular.md](bulgular.md). Süreler ara ölçüm: GPU belleği dolduğu için bir kısmı şişmiş olabilir, rapordaki süreler final koşularından alınacak.
+**Aralıklar 5 saniyeye eşitlenince** (merkez korunur, güven aralıkları video bazında):
+
+| Yöntem | Acc@GQA | Acc@GQA (IoU) | mIoU | Sabit adımlının farkı, Acc@GQA | Sabit adımlının farkı, IoU'lu |
+|---|---|---|---|---|---|
+| **Sabit adımlı** | 30,0 | 32,0 | 26,3 | | |
+| Baseline | 26,0 | 30,0 | 26,8 | +4,0 (−4,0 ile +12,4) | +2,0 (−7,1 ile +11,3) |
+| SigLIP ile 16 kare | 22,0 | 25,0 | 22,8 | +8,0 (−1,0 ile +17,8) | +7,0 (−3,1 ile +17,8) |
+| Eşit aralıklı 16 kare | 21,0 | 24,0 | 21,1 | +9,0 (−0,9 ile +19,4) | +8,0 (−1,0 ile +18,2) |
+| Yeni ajan | 19,0 | 24,0 | 19,4 | +11,0 (+1,0 ile +21,0) | +8,0 (−2,0 ile +18,8) |
+| Genel ajan | 22,0 | 25,0 | 19,7 | | |
+| Videoyu görmeden (hep orta) | 4,0 | 5,0 | 7,3 | | |
+
+`oracle_16`'da kanıt verildiği için kanıt ölçüleri anlamsız, yalnızca doğruluğu üst sınır olarak kullanılır.
+
+**Örnekler** (5 saniyeye eşitlenmiş; sabit yöntemin kazandığı 12, baseline'ın kazandığı 10 soru var):
+
+| Soru | Doğru kanıt | Sabit adımlı | Baseline |
+|---|---|---|---|
+| İnsan kediyi yukarı taşıdıktan sonra ne yapıyor? (`5801184682_0`) | 19,8–25,2 sn | doğru, 22,4–26,6 | doğru cevap, yanlış yer: 66,3–67,3 |
+| Kısa kadın uzun kadınla konuştuktan sonra ne yapıyor? (`2920952624_9`) | 27,5–34 sn | doğru, 26,4–30,6 | yanlış cevap |
+| Bebek emziği tükürdükten sonra yaşlı kadın onu nereye koymaya çalışıyor? (`3164519967_7`) | 17,8–24,1 sn | doğru cevap, yanlış yer: 31,4–35,6 | doğru, 21,0–22,2 |
+| Kırmızılı çocuk telefonuyla oynadıktan sonra ne yapıyor? (`3218498932_6`) | 12,2–14,1 sn | doğru cevap, yanlış yer: 18,4–22,6 | doğru, 13,5–14,5 |
+
+Yorum: [bulgular.md](bulgular.md). Süreler ara ölçüm: GPU belleği dolduğu için bir kısmı şişmiş olabilir, rapordaki süreler final koşularından alınacak.
 
 ## Bulunan hatalar ve düzeltmeler
 
