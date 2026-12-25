@@ -71,7 +71,17 @@ Ajan eksi baseline, %95 güven aralığı:
 
 ## 5. Önce/sonra karşılaştırması: 100 soru
 
-Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aralıklı 16 kare, doğru kanıt (üst sınır) ve kontrol, hepsi aynı sorularda. **25 Aralık gecesi çalışıyor, sonuç henüz yok.** İlk deneme bellek hatasıyla durdu, aşağıya bakın.
+Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aralıklı 16 kare, doğru kanıt (üst sınır) ve kontrol, hepsi aynı sorularda. **Koşu sürüyor** (26 Aralık, 01.15). İlk deneme bellek hatasıyla durdu, aşağıya bakın.
+
+| Yöntem | Durum | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Farklı kare | Gönderilen görüntü | Çağrı | Süre/soru |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Yeni ajan | bitti | 74,0 | 20,0 | 20,0 | 26,3 | 16,1 | 16,7 | 43,4 | 13,0 | 26,1 sn |
+| Sabit adımlı (`no_planner`) | bitti | 75,0 | 32,0 | 31,0 | 35,3 | 25,1 | 16,9 | 51,7 | 9,9 | 21,3 sn |
+| Genel ajan (`no_follow`) | bitti | 72,0 | 20,0 | 16,0 | 26,3 | 15,3 | 13,9 | 35,0 | 10,4 | 23,0 sn |
+| Baseline | bitti | 71,0 | 28,0 | 8,0 | 33,6 | 11,2 | 32,0 | 32,0 | 1,0 | yaklaşık 8 sn |
+| `siglip_16`, `uniform_16`, `oracle_16`, `blind` | sırada | | | | | | | | | |
+
+Aralık uzunlukları eşitlenince ne olduğu ve yorumu: [bulgular.md](bulgular.md). Süreler ara ölçüm: GPU belleği dolduğu için bir kısmı şişmiş olabilir, rapordaki süreler final koşularından alınacak.
 
 ## Bulunan hatalar ve düzeltmeler
 
@@ -83,6 +93,7 @@ Ajan, sabit adımlı arama, genel ajan, baseline, SigLIP ile 16 kare, eşit aral
 | Gözlemci, gösterilmeyen zamanlar için not uyduruyordu | Yanlış notlar | Uydurma zamanlı satırlar atılıyor |
 | "28.6s" biçimindeki süreler okunamıyordu | 24 yakınlaştırmanın 20'si reddedildi | Birimli süreler de okunuyor |
 | Model yüklenirken sanal bellek bitiyordu (C: diski dolu olduğu için Windows disk belleğini büyütemedi) | Python hata vermeden çöktü, bir gece koşusu başlamadan durdu | Ağırlıklar dosya belleğe eşlenmeden okunuyor, koşu çökerse kaldığı yerden devam ediyor |
+| Uzun süren süreçte GPU belleği doldu (önceki yöntemlerden kalan önbellek) | İlk 20 baseline sorusunun 5'i 8 yerine 31 sn sürdü, cevaplar etkilenmedi | Süreç yeniden başlatıldı. Yeni kod her sorudan önce önbelleği boşaltıyor |
 | Tekrarlanan arama yeni kare getirmiyordu | Boşa giden adımlar | Daha önce görülen anlar atlanıyor |
 
 Zaman uydurma, araçsız cevap ve reddedilen yakınlaştırmalar raporun tartışma bölümünde kullanılabilir: küçük bir modelle ajan kurarken karşılaşılan gerçek sorunlar bunlar.

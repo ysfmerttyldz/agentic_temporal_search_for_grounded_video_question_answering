@@ -1,8 +1,8 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 00.20. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 01.15. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
-> **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ajanın baseline'ı geçtiğini henüz gösteremedik. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
+> **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
 ## Oldukça sağlam olanlar
 
@@ -45,17 +45,52 @@ Fark nereden geliyor? Acc@GQA:
 
 En büyük fark aracın kullanılmadığı sorularda. Kullanıldığı sorularda da sabit yöntem önde görünüyor, yani tek neden aracın atlanması olmayabilir. Gruplar küçük, bu ayrım yalnızca bir ipucu.
 
+**7. `follow` aracını ajana seçenek olarak vermek ölçülebilir bir fark yaratmadı.** Aynı 100 soruda aracı olmayan genel ajanla karşılaştırma:
+
+| Yöntem | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU |
+|---|---|---|---|---|---|
+| Genel ajan (araç yok) | 72,0 | 20,0 | 16,0 | 26,3 | 15,3 |
+| Yeni ajan (aracı kendisi seçiyor) | 74,0 | 20,0 | 20,0 | 26,3 | 16,1 |
+| Sabit adımlı (araç her zaman) | 75,0 | **32,0** | **31,0** | **35,3** | **25,1** |
+
+Acc@GQA farkları: yeni ajan − genel ajan 0,0 (−8,0 ile +8,0), sabit adımlı − genel ajan +12,0 (+2,0 ile +22,0). Sabit yöntemde planlayıcı da olmadığı için farkın ne kadarının araçtan, ne kadarının planlayıcının yokluğundan geldiği ayrılamıyor.
+
+**8. Sabit yöntemin baseline'a karşı IoU üstünlüğü büyük ölçüde aralık uzunluğundan geliyor.** Aynı 100 soru:
+
+| Yöntem | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Aralık (ortalama) |
+|---|---|---|---|---|---|---|
+| Baseline (32 kare) | 71,0 | 28,0 | 8,0 | 33,6 | 11,2 | 2,5 sn |
+| Sabit adımlı | 75,0 | 32,0 | 31,0 | 35,3 | 25,1 | 4,2 sn |
+| Yeni ajan | 74,0 | 20,0 | 20,0 | 26,3 | 16,1 | 5,5 sn |
+
+İlk bakışta sabit yöntem kanıtı çok daha iyi kapsıyor (Acc@GQA (IoU) farkı +23,0, güven aralığı +13,6 ile +32,7). Bunu sınamak için her tahminin merkezini koruyup uzunluğunu bütün yöntemlerde eşitledik (fikir dış incelemeden):
+
+| Uzunluk | Acc@GQA: baseline / sabit / ajan | Acc@GQA (IoU): baseline / sabit / ajan | Sabit − baseline, IoU'lu |
+|---|---|---|---|
+| kendi uzunluğu | 28 / 32 / 20 | 8 / 31 / 20 | +23,0 (+13,6 ile +32,7) |
+| 1 sn | 29 / 34 / 21 | 5 / 8 / 4 | +3,0 (−3,0 ile +9,0) |
+| 3 sn | 28 / 33 / 21 | 23 / 27 / 20 | +4,0 (−4,1 ile +12,2) |
+| 5 sn | 26 / 30 / 19 | 30 / 32 / 24 | +2,0 (−7,1 ile +11,3) |
+| 10 sn | 13 / 14 / 5 | 30 / 34 / 26 | +4,0 (−4,9 ile +13,1) |
+
+- **Baseline kanıtın yerini neredeyse sabit yöntem kadar iyi buluyor**, yalnızca çok kısa bir aralık söylüyor. Aralığını 5 saniyeye genişletmek tek başına Acc@GQA (IoU) değerini 8'den 30'a çıkarıyor.
+- Sabit yöntem her uzunlukta 1–5 puan önde, ama hiçbir güven aralığı sıfırı dışlamıyor. 100 soru küçük bir farkı göstermeye yetmez.
+- **Sabit yöntemin ajana üstünlüğü ise kalıcı:** Acc@GQA farkı her uzunlukta +9 ile +13 arasında ve güven aralıkları sıfırı içermiyor.
+- Karşılaştırma için: her zaman videonun ortasını söylemek 5 saniyede 9 / 9 alıyor. Yani üç yöntem de bundan iyi.
+
+Sonuç: ana karşılaştırmaya **"baseline + 5 saniyelik aralık"** da eklenmeli, yoksa kazancımızı olduğundan büyük gösteririz. Bu bölümdeki güven aralıkları video bazında hesaplandı.
+
 ## Umut veren ama kanıtlanmamış
 
-**7. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
+**9. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
 
 ## Ajanın kaybettiği yerler
 
 Yeni ajan, 100 önce/sonra sorusu:
 
-**8. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
+**10. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
 
-**9. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
+**11. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
 
 | Üç adaydan hangisi? | Oran |
 |---|---|
@@ -63,9 +98,9 @@ Yeni ajan, 100 önce/sonra sorusu:
 | Modelin seçtiği | %43 |
 | En iyisi (üst sınır) | %73 |
 
-**10. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
+**12. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
 
-9 ve 10 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
+11 ve 12 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
 
 ## Yeni ajanın sayıları
 
@@ -73,7 +108,7 @@ Yeni ajan, 100 önce/sonra sorusu:
 |---|---|---|---|---|---|---|---|
 | 74,0 | 20,0 | 20,0 | 26,3 | 16,1 | 16,7 | 13,0 | 26,1 sn |
 
-Aynı sorularda baseline ve diğer yöntemler henüz bitmedi, bu yüzden **baseline'dan iyi olup olmadığı belli değil**. Genel ajanın yukarıdaki 100 soruluk koşusu başka sorulardan oluşuyor, onunla kıyaslanmamalı.
+Aynı sorularda baseline Acc@GQA'da 28,0 aldı, yani yeni ajan ondan iyi değil (8. bulgu). Genel ajanın yukarıdaki 100 soruluk koşusu başka sorulardan oluşuyor, onunla kıyaslanmamalı.
 
 ## Denenecek düzeltmeler
 
@@ -84,4 +119,4 @@ Karşılaştırma bittikten sonra, yalnızca `val` üzerinde:
 
 ## Raporda nasıl kullanırız?
 
-Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 6, 8 ve 10 numaralı bulgular tartışma bölümünün temeli olabilir.
+Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 6, 7, 8, 10 ve 12 numaralı bulgular tartışma bölümünün temeli olabilir.
