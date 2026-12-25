@@ -22,20 +22,23 @@
 
 **Riskler.** Sıralamayla birleştirme bizim eklememiz, bir makalede "sorguyu parçalamak zarar verdi" deniyor. Tarama 32'den fazla farklı kareye bakıyor, bu yüzden adil rakibi 32 karelik baseline değil videonun tamamına bakan `dense_1fps`.
 
+## Karar: tarama ajanına odaklanıyoruz
+
+26 Aralık, 01.40. Akşam koşusunda planlayıcılı ajan sabit adımlardan geride kaldı. Doğrulukta kazanılacak alan da az: videoyu görmeden %50, doğru kanıt verilince %80. Bu yüzden ana mimari artık **tarama ajanı**. Planlayıcılı ajanın ablation'ları sıradan çıkarıldı. Tarama ajanı baseline'ı geçemezse sabit adımlı arama temel alınır ve ana bulgu "bu boyutta bir modelde planlama neden zarar veriyor?" olur.
+
 ## Deney sırası
 
 | Sıra | Deney | Veri | Cevapladığı soru |
 |---|---|---|---|
 | 1 | Keşif: 12 farklı soruyla klip eğrileri | val, ayar soruları (100) | Hangi soru cümlesi ve hangi birleştirme kuralı kanıtı buluyor? |
-| 2 | `scan` | aynı 100 | A baseline'ı geçiyor mu? |
-| 3 | `dense_1fps` | aynı 100 | Bütün videoyu görmek yeter mi? |
-| 4 | `agent` (hibrit) | aynı 100 | Planlayıcı, doğru başlangıçtan sonra katkı veriyor mu? |
-| 5 | `baseline`, `no_planner` | val, **yeni 200 soru** | Bulgular hiç bakılmamış videolarda da geçerli mi? |
+| 2 | `scan`, `dense_1fps` | aynı 100 | Baseline'ı ve videonun tamamını görmeyi geçiyor mu? |
+| 3 | **`scan`, seçilen ayarla** | val, **yeni 200 soru** | Kazanç hiç bakılmamış videolarda da var mı? |
+| 4 | `baseline`, `dense_1fps`, `no_planner` | aynı yeni 200 | 3. satırın rakipleri |
+| 5 | `scan_no_event`, `agent` (hibrit) | val, ayar soruları | Olay ve sıralama ne katıyor? Planlayıcı sabit adımlardan sonra yararlı mı? |
 | 6 | `blind` ve bütün baseline'lar | test, 300 soru | Rapordaki baseline sayıları |
 | 7 | `blind`, `baseline`, `dense_1fps` | EgoSchema, 200 soru | İkinci veri seti, 3 dakikalık videolar |
-| 8 | Ablation'lar | val, aynı 100 | Ajanın hangi parçası ne katıyor? |
 
-Hepsi bir geceye sığmayabilir, sıra önceliğe göre.
+`scan_no_loop` ve `scan_ground_only` ayrıca çalıştırılmıyor, `scan` kayıtlarından birebir hesaplanabiliyor. Sıra önceliğe göre, sonu gündüze sarkabilir.
 
 ## Kendimizi kandırmamak için kurallar
 
