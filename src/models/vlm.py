@@ -141,7 +141,7 @@ class Meter:
 
     def __init__(self, vlm):
         self.vlm = vlm
-        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "model_seconds": 0.0}
+        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "model_seconds": 0.0, "images": 0}
 
     def generate(self, content: Content) -> str:
         return self._timed(self.vlm.generate, content).text
@@ -153,6 +153,7 @@ class Meter:
         start = time.perf_counter()
         g = call(*args)
         self.usage["calls"] += 1
+        self.usage["images"] += sum(not isinstance(c, str) for c in args[0])  # repeated frames count again
         self.usage["input_tokens"] += g.input_tokens
         self.usage["output_tokens"] += g.output_tokens
         self.usage["model_seconds"] += time.perf_counter() - start

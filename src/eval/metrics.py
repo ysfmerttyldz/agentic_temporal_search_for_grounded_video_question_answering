@@ -41,9 +41,15 @@ def evaluate(records: list[dict]) -> dict:
                 "Acc@GQA": _mean(c and x >= 0.5 for (c, _), x in zip(grounded, iops)),
                 # IoP rewards very short segments, so also report a version based on IoU
                 # (threshold 0.3 as in DiffGround, arXiv 2610.25570).
-                "Acc@GQA_IoU": _mean(c and x >= 0.3 for (c, _), x in zip(grounded, ious))}
-    for key in ("n_frames", "calls", "input_tokens", "output_tokens", "model_seconds"):
-        out[f"avg_{key}"] = sum(r[key] for r in records) / len(records)
+                "Acc@GQA_IoU": _mean(c and x >= 0.3 for (c, _), x in zip(grounded, ious)),
+                # Is the evidence right more often when the answer is right?
+                "IoP@0.5|right": _mean(x >= 0.5 for (c, _), x in zip(grounded, iops) if c),
+                "IoP@0.5|wrong": _mean(x >= 0.5 for (c, _), x in zip(grounded, iops) if not c)}
+        lengths = [r["pred_segment"][1] - r["pred_segment"][0] for _, r in grounded if r["pred_segment"]]
+        out["avg_segment_seconds"] = sum(lengths) / len(lengths) if lengths else float("nan")
+    for key in ("n_frames", "images", "calls", "input_tokens", "output_tokens", "model_seconds"):
+        if all(key in r for r in records):  # runs from before 26 December have no image count
+            out[f"avg_{key}"] = sum(r[key] for r in records) / len(records)
     return out
 
 

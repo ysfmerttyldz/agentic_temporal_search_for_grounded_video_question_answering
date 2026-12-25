@@ -20,13 +20,14 @@ The submission announcement replaces the project brief where they differ: the re
 ## 1. First real run (26–27 December)
 
 - [ ] Compare `follow`, the general agent and the baseline on 100 before/after val questions
+- [ ] Run `uniform_16`, `siglip_16`, `oracle_16` and `no_planner` on the same val questions
 - [ ] Read the traces (YB) and fix the number of test questions from the measured time
 - [ ] Fix prompts on **val only** (both)
 
 ## 2. Final runs (28–30 December)
 
 - [ ] Freeze config, set the notebook to the `test` split
-- [ ] Baseline, agent and the six ablations on the same test questions (YM)
+- [ ] Blind, baseline and its three variants, agent and all ablations on the same test questions (YM)
 - [ ] **Required second dataset:** EgoSchema (3-minute videos), same three methods, same model, same frame budget; accuracy only, it has no evidence labels
 - [ ] Third dataset if time allows: NExT-QA descriptive questions
 - [ ] Figures: at least two solved and two failed examples with frames and timeline

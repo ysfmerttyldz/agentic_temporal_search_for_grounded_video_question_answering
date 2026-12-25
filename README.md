@@ -51,6 +51,15 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 
 **Baseline:** the same VLM, single pass, 32 uniformly sampled frames (the agent's maximum budget).
 
+**Is an agent needed at all?** Further comparisons separate retrieval, fixed steps and planning:
+
+| Method | What it shows |
+|---|---|
+| `uniform_16` | A single pass with about as many frames as the agent really uses |
+| `siglip_16` | Retrieval without an agent: the 16 frames most similar to the question |
+| `no_planner` | A fixed pipeline: find the event, look next to it, verify |
+| `oracle_16` | Upper bound: frames of the true evidence |
+
 ## Models
 
 Everything runs locally on a single 12 GB GPU:
@@ -107,6 +116,7 @@ python scripts/run.py --method agent --backend mock --n 3  # plumbing check on r
 
 python scripts/run.py --method blind        # control without frames
 python scripts/run.py --method baseline
+python scripts/run.py --method baseline --ablation siglip_16
 python scripts/run.py --method agent
 python scripts/run.py --method agent --ablation no_search  # see configs/default.yaml for all
 ```
