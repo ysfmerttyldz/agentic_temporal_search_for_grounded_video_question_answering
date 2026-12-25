@@ -1,8 +1,8 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 00.00. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 00.20. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
-> **Özet:** Ajanın baseline'ı geçtiğini henüz gösteremedik. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
+> **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ajanın baseline'ı geçtiğini henüz gösteremedik. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
 ## Oldukça sağlam olanlar
 
@@ -23,17 +23,39 @@ Beklenen bir sonuç: planlayıcı yalnızca notları okuyor, doğrulayıcı kare
 
 **5. Olayı arayıp yanına bakma fikri tek başına işe yarıyor.** 443 önce/sonra sorusunda kanıtı tek tahminle yakalama oranı (IoP ≥ 0,5) rastgele anda %16, olay ve konum ipucuyla aramada %29.
 
+**6. Sabit adımlı arama kanıtı ajandan daha iyi buluyor.** Aynı 100 önce/sonra sorusu. Sabit yöntem (`no_planner`) planlayıcıya sormadan olayı bulur, yanına bakar ve doğrular.
+
+| Ölçü | Ajan | Sabit adımlı | Ajanın farkı | %95 güven aralığı |
+|---|---|---|---|---|
+| Acc | 74,0 | 75,0 | −1,0 | −9,0 ile +7,0 |
+| **Acc@GQA** | 20,0 | **32,0** | **−12,0** | −22,0 ile −2,0 |
+| Acc@GQA (IoU) | 20,0 | **31,0** | −11,0 | −21,0 ile −1,0 |
+| mIoP | 26,3 | **35,3** | −9,0 | −17,0 ile −1,2 |
+| mIoU | 16,1 | **25,1** | −9,0 | −15,1 ile −3,1 |
+| Süre/soru | 26,1 sn | 21,3 sn | | |
+
+Doğruluk aynı, fark kanıtın yerinde. Kanıt ölçülerinin güven aralıkları sıfırı içermiyor ama geniş, `test` üzerinde doğrulanmalı.
+
+Fark nereden geliyor? Acc@GQA:
+
+| Ajan `follow` aracını | Soru | Ajan | Sabit adımlı |
+|---|---|---|---|
+| kullandı | 44 | 22,7 | 31,8 |
+| kullanmadı | 56 | 17,9 | 32,1 |
+
+En büyük fark aracın kullanılmadığı sorularda. Kullanıldığı sorularda da sabit yöntem önde görünüyor, yani tek neden aracın atlanması olmayabilir. Gruplar küçük, bu ayrım yalnızca bir ipucu.
+
 ## Umut veren ama kanıtlanmamış
 
-**6. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
+**7. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
 
 ## Ajanın kaybettiği yerler
 
 Yeni ajan, 100 önce/sonra sorusu:
 
-**7. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
+**8. Yeni aracı az kullanıyor.** `follow` 100 sorunun yalnızca 44'ünde çalıştı. Planlayıcı ilk adımda 65 kez genel aramayı, 35 kez `follow`'u seçti.
 
-**8. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
+**9. Olayı doğru karede bulma adımı fena değil.** `follow` kullanılan 44 soruda, olayın yanındaki 5 saniyenin kanıtla örtüşme oranı (IoU ≥ 0,3):
 
 | Üç adaydan hangisi? | Oran |
 |---|---|
@@ -41,9 +63,9 @@ Yeni ajan, 100 önce/sonra sorusu:
 | Modelin seçtiği | %43 |
 | En iyisi (üst sınır) | %73 |
 
-**9. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
+**10. Son aralık seçimi en zayıf halka.** Soruların %59'unda iyi bir aday vardı (IoU ≥ 0,3), ajan %25'inde onu seçti. En büyük iyileşme payı burada.
 
-8 ve 9 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
+9 ve 10 farklı soru gruplarından geldiği için %43 ile %25 doğrudan karşılaştırılamaz.
 
 ## Yeni ajanın sayıları
 
@@ -51,15 +73,15 @@ Yeni ajan, 100 önce/sonra sorusu:
 |---|---|---|---|---|---|---|---|
 | 74,0 | 20,0 | 20,0 | 26,3 | 16,1 | 16,7 | 13,0 | 26,1 sn |
 
-Aynı 100 önce/sonra sorusunda baseline ve diğer yöntemler henüz bitmedi, bu yüzden **iyi mi kötü mü olduğu belli değil**. Genel ajanın yukarıdaki 100 soruluk koşusu başka sorulardan oluşuyor, onunla kıyaslanmamalı.
+Aynı sorularda baseline ve diğer yöntemler henüz bitmedi, bu yüzden **baseline'dan iyi olup olmadığı belli değil**. Genel ajanın yukarıdaki 100 soruluk koşusu başka sorulardan oluşuyor, onunla kıyaslanmamalı.
 
 ## Denenecek düzeltmeler
 
 Karşılaştırma bittikten sonra, yalnızca `val` üzerinde:
 
-1. Önce/sonra sorularında `follow` aracını her zaman ilk adım yapmak. `no_planner` koşusu bu fikri büyük ölçüde sınıyor.
+1. **İkisini birleştirmek (öncelikli).** Önce her zaman olayı bul ve yanına bak. Doğrulayıcı emin değilse ajan devreye girsin: başka bir ana baksın, arasın veya yakınlaşsın. Emin olunca dursun. Sabit yöntem tek başına dersin istediği "gördüğüne göre sonraki adımı seçen ajan" şartını karşılamıyor, bu tasarım karşılıyor. Daha iyi olacağını henüz bilmiyoruz.
 2. Son aralık seçiminde olayın yanındaki pencereye öncelik vermek veya adayları tek soruda karşılaştırmak.
 
 ## Raporda nasıl kullanırız?
 
-Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 7 ve 9 numaralı bulgular tartışma bölümünün temeli olabilir.
+Ajan sonunda baseline'ı geçmese de anlatılacak bir sonuç var: ajan nerede işe yarıyor, nerede ve neden kaybediyor? 2, 4, 6, 8 ve 10 numaralı bulgular tartışma bölümünün temeli olabilir.
