@@ -27,8 +27,18 @@ The submission announcement replaces the project brief where they differ: the re
 
 - [ ] Freeze config, set the notebook to the `test` split
 - [ ] Baseline, agent and the six ablations on the same test questions (YM)
-- [ ] Optional, only if time allows: NExT-QA descriptive, EgoSchema, API model comparison
+- [ ] **Required second dataset:** EgoSchema (3-minute videos), same three methods, same model, same frame budget; accuracy only, it has no evidence labels
+- [ ] Third dataset if time allows: NExT-QA descriptive questions
+- [ ] Figures: at least two solved and two failed examples with frames and timeline
 - [ ] Error analysis: right answer with wrong evidence and the reverse (both)
+
+## Report checklist
+
+- [ ] Baseline explained in as much detail as the agent (prompt, frames, output format)
+- [ ] Settings table: number of questions and videos per dataset, model, frames, thresholds, hardware
+- [ ] Comparison across datasets uses the same metric (accuracy) and the same methods
+- [ ] Sample sizes and confidence intervals next to every main result
+- [ ] Discussion: why it works, where it fails, what the ablations show, limitations, cost
 
 ## 3. Delivery (31 December – 3 January)
 

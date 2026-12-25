@@ -33,7 +33,7 @@ Question + 5 options
 
 ## Datasets
 
-The main experiment uses the before/after questions of NExT-GQA (types TN and TP): 931 in val, 1449 in test. Only 93 of the test questions are "before" questions. The other two datasets are optional extras.
+The main experiment uses the before/after questions of NExT-GQA (types TN and TP): 931 in val, 1449 in test. Only 93 of the test questions are "before" questions. EgoSchema is the second dataset: it checks accuracy on 3-minute videos. NExT-QA is an optional third.
 
 | Dataset | What it tests | Our split |
 |---|---|---|
