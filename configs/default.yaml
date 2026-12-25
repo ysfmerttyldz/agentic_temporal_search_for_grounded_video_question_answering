@@ -22,6 +22,15 @@ retriever:
 
 baseline:
   n_frames: 32            # same frame budget as the agent
+  frames: uniform         # uniform | siglip (most similar to the question) | oracle (true evidence)
+
+# Other single-pass baselines. Run with: scripts/run.py --method baseline --ablation NAME
+# 16 frames, because the agent looks at about 12, and because 32 frames at 1 fps are the whole video
+# for 4 in 10 questions, so choosing the best 32 would not choose anything.
+baseline_variants:
+  uniform_16: {n_frames: 16}
+  siglip_16: {n_frames: 16, frames: siglip}   # retrieval without an agent
+  oracle_16: {n_frames: 16, frames: oracle}   # upper bound: evidence is given, never a competitor
 
 agent:
   coarse_frames: 8
@@ -35,6 +44,8 @@ agent:
   follow_seconds: 5       # length of the span inspected after/before the event
   position_weight: 0.15   # weight of "at the start / in the middle / at the end" when locating the event
   use_follow: true        # tool for after/before questions
+  use_planner: true       # false = always the same steps: find the event (or search the question), verify
+  verifier_sees_notes: true
   use_search: true
   use_verify: true
   score_segments: true    # judge candidate segments; false = trust the planner's segment
@@ -43,6 +54,8 @@ agent:
 # Each entry overrides keys of `agent`. Run with: scripts/run.py --method agent --ablation NAME
 ablations:
   no_follow: {use_follow: false}   # the general agent without the after/before tool
+  no_planner: {use_planner: false}          # fixed pipeline: are the agent's decisions needed at all?
+  no_notes: {verifier_sees_notes: false}    # the verifier judges the frames without earlier descriptions
   no_search: {use_search: false}
   no_verify: {use_verify: false}
   no_segment_scoring: {score_segments: false}

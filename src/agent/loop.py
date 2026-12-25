@@ -11,6 +11,7 @@ Stopping rule (first one that applies):
   repeated   the verifier gives the same answer twice in a row
   planner    the planner answers and verification is switched off (ablation)
   budget     no frames or steps left; the verifier gives a final answer
+  fixed      the planner is switched off (ablation): one fixed tool call, then the verifier
 """
 
 from __future__ import annotations
@@ -149,7 +150,8 @@ class TemporalSearchAgent:
         t0, t1 = segment or [0, self.video.duration]
         pad = (t1 - t0) / 2
         frames = self.seen_in(t0 - pad, t1 + pad) or self.seen_in(0, self.video.duration)
-        context = dict(duration=self.video.duration, question=self.sample.prompt(), notes="\n".join(self.notes))
+        context = dict(duration=self.video.duration, question=self.sample.prompt(),
+                       notes="\n".join(self.notes) if self.cfg["verifier_sees_notes"] else "(not shown)")
         if self.cfg["verbal_confidence"]:
             text = self.vlm.generate(with_timestamps(frames) + [prompts.VERIFIER.format(**context)])
             r = parse_json(text)
@@ -195,6 +197,10 @@ class TemporalSearchAgent:
     # ---- loop -------------------------------------------------------------------------------
     def run(self) -> Prediction:
         self.observe(COARSE, uniform_times(0, self.video.duration, self.cfg["coarse_frames"]))
+        if not self.cfg["use_planner"]:
+            self.act({"action": "follow"} if self.relation else {"action": "search", "query": self.sample.question})
+            segment = parse_segment([min(self.last_times), max(self.last_times)], self.video.duration)
+            return self.finish(self.verify(segment)["answer"], segment, "fixed")
         last: dict | None = None
         for step in range(self.cfg["max_steps"]):
             plan = self.plan(self.cfg["max_steps"] - step)

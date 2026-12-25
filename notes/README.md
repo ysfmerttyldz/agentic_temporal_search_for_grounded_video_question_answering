@@ -6,6 +6,7 @@
 |---|---|
 | [degerlendirme.md](degerlendirme.md) | Geçen yılki puanlamadan çıkan dersler ve bizim durumumuz |
 | [odak-karari.md](odak-karari.md) | Neden önce/sonra soruları, hangi seçenekler vardı, riskler |
+| [dis-inceleme.md](dis-inceleme.md) | Repoya gelen inceleme: neyi kabul ettik, neyi neden yapmadık |
 | [deney-gunlugu.md](deney-gunlugu.md) | Yapılan koşular, sayılar, bulunan hatalar ve düzeltmeler |
 
 Diğer belgeler: iş planı [TODO.md](../TODO.md), literatür [docs/RESEARCH.md](../docs/RESEARCH.md).

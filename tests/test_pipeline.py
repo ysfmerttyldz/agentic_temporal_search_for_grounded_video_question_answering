@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from src.agent.loop import keep_real_times, run_agent
+from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
 from src.eval.metrics import estimate_cost, evaluate, iou_iop
@@ -170,6 +171,42 @@ def test_judge_picks_the_best_segment(sample, cfg):
     assert agent(sample, off, plans, [[1, 0, 0, 0, 0]]).segment == [10, 18]
 
 
+def test_baseline_variants_pick_their_frames(sample, cfg):
+    times = {}
+    for name in cfg["baseline_variants"]:
+        with Video(sample.video_path) as v:
+            c = apply_ablation(cfg, name)["baseline"]
+            times[name] = pick_times(sample, v, MockRetriever(), c["frames"], c["n_frames"])
+        assert len(set(times[name])) == 16
+    assert all(2 <= t <= 7 for t in times["oracle_16"])  # the true segment is 2-7 s
+    ts, scores = MockRetriever().scores(v, [sample.question])
+    left_out = [x for t, x in zip(ts, scores) if t not in times["siglip_16"]]
+    assert min(x for t, x in zip(ts, scores) if t in times["siglip_16"]) >= max(left_out)
+
+
+def test_no_planner_runs_fixed_steps(sample, cfg):
+    fixed = apply_ablation(cfg, "no_planner")
+    p = agent(sample, fixed, [], [[0, 1, 0, 0, 0]])  # an empty planner script: it is never asked
+    assert (p.stop, p.answer) == ("fixed", 1) and p.segment and p.trace[1]["step"].startswith("search")
+    q = dataclasses.replace(sample, question="what does he do after jumping")
+    assert agent(q, fixed, [], [[0, 1, 0, 0, 0]]).trace[1]["step"] == "anchor 'jumping'"
+
+
+def test_verifier_can_work_without_notes(sample, cfg):
+    seen = []
+
+    class Spy(Scripted):
+        def choose(self, content, labels):
+            seen.append(content[-1])
+            return super().choose(content, labels)
+
+    for c in (cfg, apply_ablation(cfg, "no_notes")):
+        with Video(sample.video_path) as v:
+            run_agent(sample, v, Spy([ZOOM, ANSWER], [[0, 1, 0, 0, 0]]), c, MockRetriever())
+    checks = [x for x in seen if "ROLE: verifier" in x]
+    assert "[coarse look]" in checks[0] and "[coarse look]" not in checks[1]
+
+
 def test_peak_segment():
     times, scores = np.arange(6.0), np.array([0, 0, 8, 10, 0, 0.0])
     assert peak_segment(times, scores, 3) == [1.5, 3.5]
@@ -179,5 +216,6 @@ def test_runner_resumes(sample, cfg, tmp_path):
     for method in ("blind", "baseline", "agent"):
         first = run_method(method, [sample], MockVLM(), MockRetriever(), cfg, out_root=tmp_path)
         again = run_method(method, [sample], None, None, cfg, out_root=tmp_path)  # nothing left to run
-        assert first == again
+        assert repr(first) == repr(again)  # as text, because NaN is not equal to itself
         assert first[0]["n"] == 1
+        assert first[0]["avg_images"] >= first[0]["avg_n_frames"]

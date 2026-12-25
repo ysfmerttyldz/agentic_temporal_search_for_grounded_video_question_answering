@@ -41,7 +41,7 @@ def build_retriever(cfg: dict):
 def run_id(method: str, cfg: dict, label: str | None = None) -> str:
     """Readable name plus a hash of the settings and of the method's code, so that old predictions
     are never mixed with those of a changed method."""
-    keys = ["seed", "data", "model"] + {"blind": [], "baseline": ["baseline"], "agent": ["agent", "retriever"]}[method]
+    keys = ["seed", "data", "model"] + {"blind": [], "baseline": ["baseline", "retriever"], "agent": ["agent", "retriever"]}[method]
     folder = ROOT / "src" / ("agent" if method == "agent" else "baselines")
     code = "".join(p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.py")))
     digest = hashlib.md5((json.dumps({k: cfg[k] for k in keys}, sort_keys=True) + code).encode()).hexdigest()[:8]

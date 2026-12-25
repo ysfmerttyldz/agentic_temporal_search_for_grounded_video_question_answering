@@ -111,6 +111,9 @@ def extract_remote(repo: str, zip_names: list[str], out_dir: Path,
                 done += 1
                 if i % 50 == 0 or i == len(members):
                     print(f"  {i}/{len(members)} {dest.name}", flush=True)
+    absent = {v for v in keep or () if not (out_dir / f"{v}.mp4").exists()}
+    if absent:
+        raise RuntimeError(f"{len(absent)} videos are not in the archives, e.g. {sorted(absent)[:3]}")
 
 
 def download_nextqa_videos() -> None:

@@ -19,7 +19,8 @@ def data_root(cfg: dict) -> Path:
 
 
 def apply_ablation(cfg: dict, name: str | None) -> dict:
-    """Return a copy of cfg with the named ablation applied to the agent section."""
+    """Return a copy of cfg with a named ablation of the agent or a named baseline variant applied."""
     if name is None:
         return cfg
-    return {**cfg, "agent": {**cfg["agent"], **cfg["ablations"][name]}}
+    section, table = ("baseline", "baseline_variants") if name in cfg["baseline_variants"] else ("agent", "ablations")
+    return {**cfg, section: {**cfg[section], **cfg[table][name]}}

@@ -24,21 +24,24 @@ from src.runner import METHODS, build_retriever, run_method, select_samples  # n
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--method", choices=METHODS, required=True)
-    p.add_argument("--ablation", help="name from the ablations section of the config")
+    p.add_argument("--ablation", help="name from `ablations` (agent) or `baseline_variants` (baseline) in the config")
     p.add_argument("--dataset", choices=LOADERS)
     p.add_argument("--split")
     p.add_argument("--n", type=int)
     p.add_argument("--backend", choices=["qwen", "mock"])
     a = p.parse_args()
 
-    cfg = apply_ablation(load_config(), a.ablation)
+    cfg = load_config()
+    if a.ablation and a.ablation not in cfg["baseline_variants" if a.method == "baseline" else "ablations"]:
+        p.error(f"{a.ablation} is not a variant of {a.method}")
+    cfg = apply_ablation(cfg, a.ablation)
     for section, key, value in [("data", "dataset", a.dataset), ("data", "split", a.split),
                                 ("data", "n", a.n), ("model", "backend", a.backend)]:
         if value is not None:
             cfg[section][key] = value
 
     samples = select_samples(cfg)
-    retriever = build_retriever(cfg) if a.method == "agent" else None
+    retriever = build_retriever(cfg) if a.method == "agent" or cfg["baseline"]["frames"] == "siglip" else None
     metrics, _ = run_method(a.method, samples, build_vlm(cfg), retriever, cfg, a.ablation)
     print(json.dumps(metrics, indent=2))
 
