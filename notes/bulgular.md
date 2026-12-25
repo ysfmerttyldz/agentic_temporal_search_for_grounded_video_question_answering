@@ -1,6 +1,6 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 01.55. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 02.05. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
 > **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
@@ -89,6 +89,31 @@ Sonuç: ana karşılaştırmaya **"baseline + 5 saniyelik aralık"** da eklenmel
 ## Umut veren ama kanıtlanmamış
 
 **12. Zamansal sorularda ajan önde görünüyor.** 43 soruda Acc@GQA (IoU) 18,6'ya karşı 4,7. Soru az, ayrıca birden çok alt gruba baktığımız için şans payı var. Önce/sonra koşusu bunu sınıyor.
+
+**17. Arama uzun videolarda ve kanıt kısayken işe yarıyor gibi.** Aynı 100 soru, aralıklar 5 saniyeye eşit, Acc@GQA:
+
+| Grup | Soru | Baseline | Sabit adımlı | Fark, %95 güven aralığı |
+|---|---|---|---|---|
+| **Video 60 saniyeden uzun** | 30 | 10 | **37** | **+27 (+12 ile +43)** |
+| Video 60 saniye veya kısa | 70 | 33 | 27 | −6 (−14 ile +3) |
+| **Kanıt videonun %10'undan az** | 45 | 7 | **22** | **+16 (+4 ile +28)** |
+| Kanıt videonun %10'u veya fazlası | 55 | 42 | 36 | −5 (−16 ile +5) |
+
+İki grup arasındaki fark da sıfırdan ayrılıyor: video uzunluğu için +32 (+15 ile +51), kanıt oranı için +21 (+5 ile +38). Bu, 6. bulguda gördüğümüz +4'lük ortalamanın iki zıt etkinin karışımı olabileceğini söylüyor.
+
+**Dikkat:** Birden çok gruba baktıktan sonra bulundu ve gruplar küçük. Bu yüzden aşağıdaki hipotez, yeni 200 sorunun sonuçları gelmeden (26 Aralık, 02.05) yazıldı:
+
+> **H1:** 60 saniyeden uzun videolarda sabit adımlı arama, 5 saniyeye eşitlenmiş aralıklarla Acc@GQA'da baseline'ı geçer. Tarama ajanı için de aynısını bekliyoruz.
+> **H2:** Bu üstünlük kısa videolardakinden büyüktür.
+> **Rakip açıklama:** Baseline uzun videolarda yalnızca seyrek kare gördüğü için kaybediyor olabilir. `dense_1fps` aynı videolarda farkı kapatırsa kazanç aramadan değil, kare sıklığından gelir.
+
+**18. En sık hata: doğru cevap, yanlış yer.** 5 saniyeye eşitlenmiş aralıklar, IoP ≥ 0,5:
+
+| Yöntem | Cevap ve kanıt doğru | Cevap doğru, kanıt yanlış | Cevap yanlış, kanıt doğru | İkisi de yanlış |
+|---|---|---|---|---|
+| Baseline | 26 | **45** | 8 | 21 |
+| Sabit adımlı | 30 | **45** | 8 | 17 |
+| Yeni ajan | 19 | **55** | 6 | 20 |
 
 ## Ajanın kaybettiği yerler
 

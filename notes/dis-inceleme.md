@@ -85,3 +85,12 @@ Kanıtı çıkarıp yeniden sorma deneyi (zaman kalırsa), farklı pencere uzunl
 - **Tarama ajanı için puanlama önerileri**, kayıtlı klip eğrilerinde GPU'suz karşılaştırılacak: olayla cevabın aynı klipte sayılıp sayılmaması, olaydan uzaklaştıkça azalan ağırlık, şık puanlarını ham / z-puanı / sıra / tepe belirginliği ile ölçekleme.
 - **Doğrulayıcının kendi hatasını güçlendirmesi** uyarısı haklı: ilk tahmin ile yakın bakış aynı modelden geliyor. Döngülü ve döngüsüz sonuç karşılaştırılacak.
 - Denenen kural sayısı çok (1.632) ve soru az (100). Bu yüzden kural, videoların bir bölümünde seçilip kalanında ölçülüyor, asıl karar hiç bakılmamış 200 soruda.
+
+# Beşinci dış inceleme: 36 deneylik liste
+
+**Tarih:** 26 Aralık 2026 gecesi. README ve TODO'nun eski haline göre, altı haftalık bir plan. Teslime 8 gün var.
+
+- **Zaten var veya kuyrukta:** videoyu görmeden, 16 ve 32 kare, SigLIP, sabit adımlı arama, ajan, üst sınır, araç ablation'ları, maliyet, video bazlı güven aralıkları, çoklu hipotez araması (tarama ajanı).
+- **Hemen yapıldı (GPU'suz):** kanıt oranı ve video uzunluğu analizi (17. bulgu), cevap/kanıt hata tablosu (18. bulgu).
+- **Eklemeye değer:** kanıtı çıkarma deneyi, 8 karelik baseline.
+- **Yapılmayacak:** 64 karelik tam bütçe tablosu, dört farklı durma kuralı, altı arama sorgusu, yeni modeller, 1.000 soruluk test, yeni başlık. Süre yetmez ve ana sorumuzu değiştirmez.
