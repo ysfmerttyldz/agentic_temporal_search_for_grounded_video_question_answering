@@ -156,6 +156,17 @@ Yeni ajan, 100 önce/sonra sorusu:
 
 Şimdikine göre Acc@GQA farkı: tek soruda karşılaştırma +10,0 (+3,0 ile +17,2), yalnızca içeriye bakma +8,0 (0,0 ile +16,0). Yani planlayıcılı ajanın sabit yöntemden geri kalması kısmen kötü seçiciden kaynaklanıyor olabilir, **"planlama zarar veriyor" sonucu bu düzeltmeyle yeniden sınanmalı**. Seçiciler aynı sorularda karşılaştırıldığı için en iyisinin sayısı biraz iyimser.
 
+**19. Sabit adımlı aramada seçiciyi değiştirmek belirgin bir kazanç getirmiyor.** Dört seçici, sabit adımlı koşunun kayıtlı adaylarında (100 soru, `scripts/compare_judges.py`):
+
+| Seçici | Acc@GQA | Acc@GQA (IoU) | IoP ≥ 0,5 | Acc@GQA farkı (eskiye göre) |
+|---|---|---|---|---|
+| `padded` (eski) | 32 | 31 | 40 | |
+| `inside` | 30 | **34** | 38 | −2,0 (−8,2 ile +4,1) |
+| **`choose`** (tek soruda, bütün kareler) | **34** | 32 | **43** | +2,0 (−2,0 ile +6,1) |
+| `grouped` (kareler adaylara göre gruplu) | 28 | 27 | 33 | −4,0 (−11,5 ile +3,1) |
+
+Farkların hiçbiri kanıtlanmış değil. Planlayıcılı ajanın aynı ölçümü sürüyor.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
