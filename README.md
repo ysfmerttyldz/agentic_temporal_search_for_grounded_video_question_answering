@@ -61,6 +61,7 @@ See [data/README.md](data/README.md) for layout, statistics and licences. Data i
 | `dense_1fps` | The VLM sees the whole video, one frame per second (at most 128 frames) |
 | `uniform_16` | A single pass with about as many frames as the agent really uses |
 | `siglip_16` | Retrieval without an agent: the 16 frames most similar to the question |
+| `scan` (method) | Yes/no question for every short clip, then test the most likely answers one by one |
 | `planner_only` | The planner decides from the first step on |
 | `no_planner` | A fixed pipeline: find the event, look next to it, verify |
 | `oracle_16` | Upper bound: frames of the true evidence |

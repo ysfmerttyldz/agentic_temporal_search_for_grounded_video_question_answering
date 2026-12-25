@@ -22,5 +22,6 @@ def apply_ablation(cfg: dict, name: str | None) -> dict:
     """Return a copy of cfg with a named ablation of the agent or a named baseline variant applied."""
     if name is None:
         return cfg
-    section, table = ("baseline", "baseline_variants") if name in cfg["baseline_variants"] else ("agent", "ablations")
+    section, table = next((s, t) for s, t in (("baseline", "baseline_variants"), ("scan", "scan_variants"),
+                                              ("agent", "ablations")) if name in cfg[t])
     return {**cfg, section: {**cfg[section], **cfg[table][name]}}

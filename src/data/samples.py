@@ -73,12 +73,19 @@ LOADERS = {"nextgqa": load_nextgqa, "nextqa": load_nextqa, "egoschema": load_ego
 
 
 def load_samples(dataset: str, root: Path, split: str, n: int | None = None, seed: int = 42,
-                 qtypes: list[str] | None = None) -> list[Sample]:
+                 qtypes: list[str] | None = None, holdout_from: int | None = None) -> list[Sample]:
     """Load a split, optionally only some question types and cut to a fixed random subset
-    (same n, seed and qtypes = same questions)."""
+    (same n, seed and qtypes = same questions).
+
+    holdout_from=k leaves out every video of the k-question subset. Settings are chosen on that subset,
+    so the rest can check whether they also work on videos that were never looked at.
+    """
     samples = sorted(LOADERS[dataset](root, split), key=lambda s: s.qid)
     if qtypes:
         samples = [s for s in samples if s.qtype in qtypes]
+    if holdout_from:
+        used = {s.video_path for s in random.Random(seed).sample(samples, holdout_from)}
+        samples = [s for s in samples if s.video_path not in used]
     if n is not None and n < len(samples):
         samples = sorted(random.Random(seed).sample(samples, n), key=lambda s: s.qid)
     return samples

@@ -14,6 +14,7 @@ import yaml
 from tqdm.auto import tqdm
 
 from src.agent.loop import run_agent
+from src.agent.scan import run_scan
 from src.baselines.single_pass import run_blind, run_single_pass
 from src.config import ROOT, data_root
 from src.data.samples import Sample, load_samples
@@ -26,10 +27,10 @@ def select_samples(cfg: dict) -> list[Sample]:
     """The questions described by the `data` section. Question types only apply to NExT-GQA."""
     d = cfg["data"]
     return load_samples(d["dataset"], data_root(cfg), d["split"], d["n"], cfg["seed"],
-                        d["qtypes"] if d["dataset"] == "nextgqa" else None)
+                        d["qtypes"] if d["dataset"] == "nextgqa" else None, d["holdout_from"])
 
 
-METHODS = {"blind": run_blind, "baseline": run_single_pass, "agent": run_agent}
+METHODS = {"blind": run_blind, "baseline": run_single_pass, "agent": run_agent, "scan": run_scan}
 
 
 def build_retriever(cfg: dict):
@@ -42,9 +43,10 @@ def build_retriever(cfg: dict):
 def run_id(method: str, cfg: dict, label: str | None = None) -> str:
     """Readable name plus a hash of the settings and of all code that can change the predictions,
     so that old predictions are never mixed with those of a changed method."""
-    keys = ["seed", "data", "model"] + {"blind": [], "baseline": ["baseline", "retriever"], "agent": ["agent", "retriever"]}[method]
+    keys = ["seed", "data", "model"] + {"blind": [], "baseline": ["baseline", "retriever"], "agent": ["agent", "retriever"],
+                                          "scan": ["scan"]}[method]
     src = ROOT / "src"
-    folders = [src / "agent" if method == "agent" else src / "baselines", src / "data", src / "models", src / "video"]
+    folders = [src / "agent" if method in ("agent", "scan") else src / "baselines", src / "data", src / "models", src / "video"]
     files = [src / "parsing.py", src / "prediction.py", *(p for f in folders for p in sorted(f.glob("*.py")))]
     code = "".join(p.read_text(encoding="utf-8") for p in files)
     digest = hashlib.md5((json.dumps({k: cfg[k] for k in keys}, sort_keys=True) + code).encode()).hexdigest()[:8]

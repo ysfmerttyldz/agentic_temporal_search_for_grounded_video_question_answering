@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from src.agent.loop import keep_real_times, run_agent
+from src.agent.scan import evidence_curves, run_scan
 from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
@@ -261,6 +262,48 @@ def test_paired_difference_resamples_videos():
 def test_run_id_follows_the_code_and_settings(cfg):
     assert run_id("agent", cfg) != run_id("agent", apply_ablation(cfg, "no_verify"))
     assert run_id("baseline", cfg) == run_id("baseline", apply_ablation(cfg, "no_verify"))
+
+
+def test_evidence_needs_the_event_on_the_right_side():
+    centres = np.array([1.0, 3.0, 5.0, 7.0, 9.0])
+    option = np.array([[1.0, 0, 0, 0, 1.0]])  # visible at 1 s and at 9 s
+    event = np.array([0, 0, 1.0, 0, 0])       # visible at 5 s
+    assert evidence_curves(option, event, centres, "after", 10).argmax() == 4
+    assert evidence_curves(option, event, centres, "before", 10).argmax() == 0
+    assert evidence_curves(option, event, centres, "after", 2).max() == 0  # too far apart
+
+
+class ScanScript:
+    """Sees event "jumping" around 5 s and option "b" around 9 s; answers come from a script."""
+
+    def __init__(self, answers):
+        self.answers, self.clip = iter(answers), 0
+
+    def choose(self, content, labels):
+        return next(self.answers)
+
+    def choose_many(self, images, questions, labels):
+        t, self.clip = 1 + 2 * self.clip, self.clip + 1
+        yes = lambda q: ("jumping" in q and t == 5) or (": b?" in q and t == 9)
+        return [[0.9, 0.1] if yes(q) else [0.1, 0.9] for q in questions]
+
+
+def scan(sample, cfg, answers):
+    q = dataclasses.replace(sample, question="what does he do after jumping")
+    with Video(sample.video_path) as v:
+        return run_scan(q, v, ScanScript(answers), cfg)
+
+
+def test_scan_agent_finds_tests_and_stops(sample, cfg):
+    even, sure_b, sure_a = [0.2] * 5, [0, 1, 0, 0, 0], [1, 0, 0, 0, 0]
+    p = scan(sample, cfg, [even, sure_b])
+    assert (p.stop, p.answer, p.segment) == ("confirmed", 1, [6.5, 11.5])
+    p = scan(sample, cfg, [even, sure_a, sure_a])  # b is rejected by the close look, then a is confirmed
+    assert (p.stop, p.answer, len(p.trace)) == ("confirmed", 0, 4)
+    p = scan(sample, cfg, [even, [0.2, 0.3, 0.2, 0.2, 0.1]])  # not sure, but nothing better is left to test
+    assert (p.stop, p.answer) == ("settled", 1)
+    p = scan(sample, apply_ablation(cfg, "scan_ground_only"), [[0.6, 0.1, 0.1, 0.1, 0.1]])
+    assert (p.stop, p.answer) == ("budget", 0)
 
 
 def test_peak_segment():

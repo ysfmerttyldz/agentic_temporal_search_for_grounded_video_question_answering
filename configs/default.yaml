@@ -8,6 +8,7 @@ data:
   split: val              # tune on val, report on test
   qtypes: [TN, TP]        # what happens after (TN) / before (TP) an event; null = all types
   n: 100                  # fixed, seeded subset size (null = full split)
+  holdout_from: null      # 100 = only videos that are not in the 100-question subset used for tuning
 
 model:
   revision: 02c0940169a4914b8a2388cba9e26132817c0ea7   # exact checkpoint version
@@ -69,6 +70,27 @@ ablations:
   no_segment_scoring: {score_segments: false}
   verbal_confidence: {verbal_confidence: true}
   frames_16: {max_frames: 16}
+
+# Scan agent: P(yes) for every short clip, then test hypotheses. Defaults follow FV-Action and REZE where
+# they state a value; evidence_weight, horizon and window_seconds are chosen on val.
+scan:
+  glance_frames: 32
+  clip_seconds: 2         # both papers: 2 to 3 seconds per clip
+  clip_frames: 3
+  max_clips: 48           # longer videos get longer clips, so the cost stays bounded
+  use_event: true         # after/before questions: also look for the event and require the right order
+  horizon: 10             # seconds between the event and the evidence
+  position_weight: 2.0    # for "at the start / in the middle / at the end"
+  window_seconds: 5       # length of the returned evidence
+  evidence_weight: 0.5    # how much the scan counts next to the glance
+  max_hypotheses: 3
+  close_frames: 8
+  confidence: 0.7
+
+scan_variants:
+  scan_no_event: {use_event: false}                             # ignore the event and the order
+  scan_no_loop: {max_hypotheses: 0}                             # no close look, no second hypothesis
+  scan_ground_only: {max_hypotheses: 0, evidence_weight: 0.0}   # the glance answers, the scan only grounds
 
 # The model runs locally (actual API spend: 0). The notebook also reports what the same token
 # counts would cost on a hosted API. Token counts differ between tokenizers, so it is an estimate.

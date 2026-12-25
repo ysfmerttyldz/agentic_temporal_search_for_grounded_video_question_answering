@@ -1,7 +1,8 @@
-"""Vision-language model backends behind two calls.
+"""Vision-language model backends behind three calls.
 
 generate(content)        -> free text
 choose(content, labels)  -> probability of each label as the next token (one forward pass)
+choose_many(images, questions, labels) -> the same for several questions about the same images
 """
 
 from __future__ import annotations
@@ -27,6 +28,13 @@ class Choice:
     probs: list[float]       # sums to 1 over the given labels
     input_tokens: int
     output_tokens: int = 1
+
+
+@dataclass
+class Choices:
+    probs: list[list[float]]  # one list per question
+    input_tokens: int         # the images are counted once, because they are read once
+    output_tokens: int
 
 
 def _avoid_math_attention() -> None:
@@ -111,6 +119,30 @@ class QwenVLM:
             logits = self.model(**inputs, logits_to_keep=1).logits[0, -1].float()
         return Choice(logits[[i[0] for i in ids]].softmax(-1).tolist(), inputs["input_ids"].shape[1])
 
+    def choose_many(self, images: Content, questions: list[str], labels: list[str]) -> Choices:
+        """Read the images once, keep the key/value cache and ask every question from there."""
+        import torch
+
+        tok = self.processor.tokenizer
+        ids = [tok.encode(x, add_special_tokens=False)[0] for x in labels]
+        inputs = self._inputs([*images, questions[0]])
+        tokens = inputs["input_ids"][0]
+        split = int((tokens == tok.convert_tokens_to_ids("<|vision_end|>")).nonzero()[-1]) + 1
+        ends = [tok.encode(q + "<|im_end|>\n<|im_start|>assistant\n", add_special_tokens=False) for q in questions]
+        assert tokens[split:].tolist() == ends[0], "the chat template changed: the prompt cannot be split"
+        probs = []
+        with torch.inference_mode():
+            first = {k: v[:, :split] if k in ("input_ids", "attention_mask", "mm_token_type_ids") else v
+                     for k, v in inputs.items()}
+            cache = self.model(**first, use_cache=True, logits_to_keep=1).past_key_values
+            for end in ends:
+                out = self.model(input_ids=torch.tensor([end], device=tokens.device), past_key_values=cache,
+                                 use_cache=True, logits_to_keep=1)
+                probs.append(out.logits[0, -1].float()[ids].softmax(-1).tolist())
+                cache.crop(-len(end))
+                assert cache.get_seq_length() == split
+        return Choices(probs, split + sum(map(len, ends)), len(ends))
+
 
 class MockVLM:
     """Scripted replies that exercise every branch of the pipeline. Its answers are meaningless."""
@@ -135,6 +167,9 @@ class MockVLM:
         n = len(labels)
         return Choice([0.5] + [0.5 / (n - 1)] * (n - 1), sum(len(c) for c in content if isinstance(c, str)) // 4)
 
+    def choose_many(self, images: Content, questions: list[str], labels: list[str]) -> Choices:
+        return Choices([self.choose([q], labels).probs for q in questions], sum(map(len, questions)) // 4, len(questions))
+
 
 class Meter:
     """Wraps a VLM and adds up calls, tokens and time for one question."""
@@ -148,6 +183,9 @@ class Meter:
 
     def choose(self, content: Content, labels: list[str]) -> list[float]:
         return self._timed(self.vlm.choose, content, labels).probs
+
+    def choose_many(self, images: Content, questions: list[str], labels: list[str]) -> list[list[float]]:
+        return self._timed(self.vlm.choose_many, images, questions, labels).probs
 
     def _timed(self, call, *args):
         start = time.perf_counter()
