@@ -4,6 +4,7 @@
 
 | Dosya | İçerik |
 |---|---|
+| [bulgular.md](bulgular.md) | **Şu ana kadar ne öğrendik?** Önce buna bakın |
 | [degerlendirme.md](degerlendirme.md) | Geçen yılki puanlamadan çıkan dersler ve bizim durumumuz |
 | [odak-karari.md](odak-karari.md) | Neden önce/sonra soruları, hangi seçenekler vardı, riskler |
 | [dis-inceleme.md](dis-inceleme.md) | Repoya gelen inceleme: neyi kabul ettik, neyi neden yapmadık |
