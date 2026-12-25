@@ -161,9 +161,15 @@ class Meter:
 
 
 def reset_peak_memory() -> None:
+    """Start every question with a clean GPU cache.
+
+    PyTorch keeps freed memory for itself. After many questions of different sizes the 12 GB card was
+    full and some calls took 31 s instead of 8 s, which would make the timing comparison unfair.
+    """
     import torch
 
     if torch.cuda.is_available():
+        torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
 
 
