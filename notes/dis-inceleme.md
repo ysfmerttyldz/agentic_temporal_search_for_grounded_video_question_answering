@@ -143,3 +143,35 @@ Kendi taramamızda bulunanlar:
 - "before and after" ve "After X, what..." biçimindeki sorularda olay yanlış ayrılıyordu. NExT-GQA'nın önce/sonra sorularında yok, EgoSchema'da 500 soruda en çok 11.
 
 Ayrıca bu gecenin 800 sorusunun videoları tek tek açıldı: bozuk video yok, videonun dışına taşan etiket yok.
+
+## 7. inceleme (26 Aralık, 15.10): Scan Agent V2 önerisi
+
+İnceleyen, `b492add` sürümünün kayıtlarını yeniden puanlamış. Sayıları bizimkilerle aynı. İki yeni sürüm önermiş: kararsızken bakan ağırlıklı döngü (`scan_selective`) ve kanıt eğrisini komşu kliplerle yumuşatma (`scan_smooth`). Yamayı uygulamadık, önerileri kendi kodumuzla kayıtlardan hesapladık. Döngüsüz taramaya karşı, 5 saniyelik aralıklar, her hücre Acc@GQA:
+
+| Öneri | 100 ayar sorusu | 200 yeni soru | 300 soruda fark |
+|---|---|---|---|
+| Döngüsüz tarama (karşılaştırma) | 34,0 | 33,5 | |
+| Yumuşatma 0,10 | 34,0 | 34,0 | +0,3 (−1,7 ile +2,3) |
+| **Yumuşatma 0,25 (önerilen)** | 36,0 | 35,0 | +1,7 (−1,0 ile +4,4) |
+| Yumuşatma 0,50 | 32,0 | 36,0 | +1,0 (−2,7 ile +4,7) |
+| Yumuşatma 1,00 | 30,0 | 35,5 | 0,0 (−4,3 ile +4,3) |
+| Olay kesinlikle önceki klipte (`gap > 0`) | 36,0 | 32,5 | 0,0 (−2,7 ile +2,6) |
+| En iyi 2 klibin ortalaması | 34,0 | 32,5 | −0,7 (−1,7 ile 0,0) |
+| En iyi 3 klibin ortalaması | 34,0 | 33,0 | −0,3 (−1,4 ile +0,7) |
+| Yakın bakış 0,5 ağırlıkla, eşik 0,70 | 35,0 | 33,0 | 0,0 (−1,6 ile +1,7) |
+
+- **Hiçbiri kanıtlı bir kazanç değil.** Yumuşatmanın kazancı 0,25'te en yüksek, iki yanında azalıyor. 200 yeni soru artık bu öneriyi seçmekte kullanıldığı için onun için temiz bir sınama sayılmaz.
+- Yumuşatma cevabı değiştirmiyor, yalnızca gösterilen anı değiştiriyor. İnceleyenin doğruluktaki kazancı (70,5 → 73) yumuşatmadan değil, döngüyü kapatmaktan geliyor.
+- Yakın bakışı zayıflatmak döngünün sorununu çözmüyor: ağırlık 0,25 ile 1 arasında sonuç neredeyse aynı.
+
+**Diğer iddialar**
+
+| İddia | Doğru mu? | Not |
+|---|---|---|
+| Döngü 1 cevabı düzeltti, 6 cevabı bozdu | evet | 23. bulgu, yeni döngü bu yüzden seçiliyor |
+| Erken durma kapalı (`sure: 1.1`) | evet | bilerek, döngü seçilene kadar |
+| Tarama daha çok kare görüyor, eşit bütçeli rakip yok | **evet, en önemli eksik** | tarama ortalama 105, videonun tamamı 43 kare |
+| Yeni 200 sorunun %95'i "after" | evet | 190'a 10. Testte 1.356'ya 93. İki tür ayrı raporlanmalı |
+| Satır sonu olmayan geçerli son kayıt siliniyor | evet, etkisi küçük | o soru yeniden çalışır, sonuç kaybolmaz |
+| Önbellekli sorular gerçek modelde denenmedi | kısmen | `check3`: 1 klip, 5 soru. Konumlar aynı, en büyük olasılık farkı 0,009. Daha çok kliple tekrarlanabilir |
+| Notebook ve rapor eski mimaride, `main` geride | evet | takvimde, 27-31 Aralık |
