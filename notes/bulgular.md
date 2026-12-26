@@ -279,6 +279,22 @@ Videonun tamamı (16 kare): 77.
 - **Gerçek kanıt çıkarılınca bile doğruluk yalnızca 77'den 73'e iniyor** (−4,0, −11,5 ile +3,0). Model bu soruların çoğunu o anı görmeden de cevaplıyor. Kanıtı daha iyi bulmanın doğruluğu neden artırmadığını bu açıklıyor olabilir.
 - Sınırlar: 100 soru. Tarama, klipleri kendi cevabını destekledikleri için seçiyor ve aynı model yeniden cevaplıyor, bu yüzden yeterlilik kısmen modelin kendisiyle tutarlılığını ölçüyor. Rastgele parça bazen gerçek kanıta denk geliyor.
 
+**27. Planlama sabit adımlara bir şey katmıyor (ayar soruları).** Düzeltilmiş kod, 100 soru, 5 saniyelik aralıklar: sabit adımlar + planlama 75 / 30 / 34 (doğruluk / Acc@GQA / IoU'lu), planlamasız 75 / 31 / 35.
+
+### Döngüyü düzeltme planı (26.12, sonuçlardan önce yazıldı)
+
+**Sorun:** yakın bakış yalnızca en güçlü adayın anına bakıyor. Rakip şık hiç sınanmıyor, model kendi tahminini onaylıyor. Model eminken de çalışıyor ve videonun geri kalanını görmüyor.
+
+**Adaylar** (`scripts/explore_loop.py`):
+- `single`: şimdiki hali, tek adayın anı.
+- `duel`: en güçlü iki adayın anları birlikte.
+- `duel_wide`: aynısı ve videonun genelinden 16 kare.
+- Her biri iki şekilde: her soruda, ya da yalnızca en güçlü şıkkın olasılığı 0,9'un altındayken.
+
+**Seçim kuralı:** 100 ayar sorusu ve hiçbir koşuda kullanılmamış videolardan 200 yeni val sorusu, toplam 300. En yüksek doğruluk seçilir, eşitlikte daha az kare kullanan. Döngüsüz taramayı hiçbiri geçmezse bu açıkça yazılır. 200 sınama sorusu ayar için kullanılmaz.
+
+**Final test büyüdü:** ana karşılaştırma (tarama, baseline, videonun tamamı) test bölümündeki bütün 1.449 önce/sonra sorusunda yapılacak (732 video). Daha küçük yan karşılaştırmalar 300 soruda kalıyor. Tarama ajanı testte, döngü seçildikten sonra bir kez çalışacak.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
