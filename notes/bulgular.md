@@ -1,6 +1,6 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 12.55. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 15.40. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
 > **Düzeltme (26 Aralık, 02.20).** Model aralığı bazen `[1.4 - 4.2]` diye yazıyor. Kod bunu okuyamıyor, doğru cevabı bile yanlış sayıyordu. Bu, yalnızca JSON yazan yöntemleri, yani **baseline'ları** etkiliyordu. Kayıtlı cevaplar yeniden puanlandı:
 >
@@ -35,7 +35,7 @@
 3. En güçlü rakip videonun tamamı: yaklaşık 3 kat hızlı ve sonucu taramaya yakın.
 4. Doğruluğun artmamasının muhtemel sebebi, modelin bu soruların çoğunu kanıtı görmeden de bilmesi.
 
-**Açık sorular:** Döngü düzelir mi (deneme sürüyor)? Tarama, videonun tamamını gerçekten geçiyor mu (1.449 soruluk final test)?
+**Açık sorular:** Yeni döngü testte katkı verir mi (300 val sorusunda +1,0, kanıtlı değil)? Tarama, videonun tamamını gerçekten geçiyor mu (1.449 soruluk final test)?
 
 > Aşağıdaki bulgular zaman sırasıyla. 1-19 arası yalnızca ayar sorularından geliyor. Sabit adımlı aramayı öne çıkaranlar 25. bulguyla geçerliliğini yitirdi.
 
@@ -333,6 +333,22 @@ Videonun tamamı (16 kare): 77.
 - Bu sorular iyimser olabilir: şimdiki döngü burada hiç cevap bozmadı, sınama sorularında ise 1 düzeltip 6 bozdu. Bunu 200 yeni soru gösterecek.
 - Döngüyü yalnızca model kararsızken çalıştırmak (100 sorunun 42'si) her soruda çalıştırmakla aynı sonucu verdi.
 - Videonun genelini eklemek yarar sağlamadı. "Bağlam kayboluyor" açıklaması bu sorularda desteklenmiyor.
+
+**SONUÇ ve karar (26.12, 15.40): `duel`, yalnızca kararsızken. Tasarım donduruldu.** 300 sorunun tamamı, 5 saniyelik aralıklar:
+
+| Döngü (yalnızca kararsızken) | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Düzelttiği | Bozduğu | Ek kare | Döngüsüze göre doğruluk |
+|---|---|---|---|---|---|---|---|
+| Döngüsüz | 76,7 | 34,7 | 39,3 | – | – | 0 | – |
+| `single` (eski) | 77,0 | 35,0 | 40,0 | 5 | 4 | 3,8 | +0,3 (−1,7 ile +2,3) |
+| **`duel` (seçilen)** | **77,7** | **35,7** | **40,7** | 7 | 4 | 6,9 | +1,0 (−1,3 ile +3,3) |
+| `duel_wide` | 77,3 | 35,7 | 40,3 | 4 | 2 | 13,8 | +0,7 (−1,0 ile +2,3) |
+
+- **Döngünün katkısı kanıtlanmadı.** Seçilen döngünün kazancı 100 ayar sorusundan geliyor (74'ten 77'ye). 200 yeni soruda döngüsüzle aynı: 78,0'a 78,0, 4 cevabı düzeltti, 4 cevabı bozdu.
+- Eski döngü yeni sorularda döngüsüzün yarım puan altında kaldı (77,5).
+- Kararsız olunan soru: 300'de 129. Kalanında yakın bakış yapılmıyor, sonuç her soruda bakmakla aynı.
+- **Dondurulan ayarlar:** `wording: supports`, `loop: duel`, `sure: 0.9`. Tarama ajanı testte bu ayarla bir kez çalışacak. Döngüsüz hali aynı kayıtlardan hesaplanıp raporda yanında verilecek.
+
+**29. Yakın bakış döngüsü zarar vermeden yazılabildi, ama ölçülebilir bir kazanç getirmedi.** Kazancın kaynağı tarama. Raporda döngüye kazanç atfedilmemeli.
 
 **Final test büyüdü:** ana karşılaştırma (tarama, baseline, videonun tamamı) test bölümündeki bütün 1.449 önce/sonra sorusunda yapılacak (732 video). Daha küçük yan karşılaştırmalar 300 soruda kalıyor. Tarama ajanı testte, döngü seçildikten sonra bir kez çalışacak.
 

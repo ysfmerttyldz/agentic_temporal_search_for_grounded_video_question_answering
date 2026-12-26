@@ -373,7 +373,7 @@ def scan(sample, cfg, answers):
 
 @pytest.mark.parametrize("wording", ["shows", "supports"])
 def test_scan_agent_finds_tests_and_stops(sample, cfg, wording):
-    cfg["scan"]["wording"] = wording
+    cfg["scan"].update(wording=wording, loop="single", sure=1.1)
     even, sure_b, sure_a = [0.2] * 5, [0, 1, 0, 0, 0], [1, 0, 0, 0, 0]
     p = scan(sample, cfg, [even, sure_b])
     assert (p.stop, p.answer, p.segment) == ("confirmed", 1, [6.5, 11.5])
@@ -394,6 +394,12 @@ def test_scan_loop_compares_rivals_only_when_unsure(sample, cfg):
     wide = len(p.trace[2]["times"])
     cfg["scan"]["loop"] = "duel"
     assert len(scan(sample, cfg, [[0.2] * 5, [0.98, 0.0, 0.02, 0.0, 0.0]]).trace[2]["times"]) < wide
+
+
+def test_frozen_design_of_the_scan_agent():
+    """The settings chosen on val before the test runs. Changing them needs a new choice on val."""
+    c = load_config()["scan"]
+    assert (c["wording"], c["loop"], c["sure"], c["max_hypotheses"]) == ("supports", "duel", 0.9, 3)
 
 
 def test_only_a_broken_last_line_is_dropped(tmp_path):

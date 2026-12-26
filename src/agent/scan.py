@@ -1,4 +1,4 @@
-"""Scan agent: scan the video for evidence, then test hypotheses until one is confirmed.
+"""Scan agent: scan the video for evidence, then compare the strongest answers closely while it is unsure.
 
 Small VLMs are poor at saying *when* something happens, but good at saying *whether* a short clip shows it
 (FV-Action, arXiv 2608.08315; REZE, arXiv 2608.04480). So this agent never asks for a timestamp:

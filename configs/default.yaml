@@ -90,8 +90,9 @@ scan:
   position_weight: 2.0    # for "at the start / in the middle / at the end"
   window_seconds: 5       # length of the returned evidence
   evidence_weight: 0.5    # how much the scan counts next to the glance
-  loop: single            # single | duel | duel_wide, see src/agent/scan.py. To be chosen with scripts/explore_loop.py
-  sure: 1.1               # no close look once one option has this much of the belief; above 1 = always look
+  loop: duel              # single | duel | duel_wide, see src/agent/scan.py. Chosen with scripts/explore_loop.py on 300
+                          # val questions. Frozen on 26 December, before the first scan run on test
+  sure: 0.9               # no close look once one option has this much of the belief; above 1 = always look
   max_hypotheses: 3       # close looks at most
   close_frames: 8         # per moment
   context_frames: 16      # duel_wide: frames of the whole video
