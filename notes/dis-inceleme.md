@@ -175,3 +175,26 @@ Ayrıca bu gecenin 800 sorusunun videoları tek tek açıldı: bozuk video yok, 
 | Satır sonu olmayan geçerli son kayıt siliniyor | evet, etkisi küçük | o soru yeniden çalışır, sonuç kaybolmaz |
 | Önbellekli sorular gerçek modelde denenmedi | kısmen | `check3`: 1 klip, 5 soru. Konumlar aynı, en büyük olasılık farkı 0,009. Daha çok kliple tekrarlanabilir |
 | Notebook ve rapor eski mimaride, `main` geride | evet | takvimde, 27-31 Aralık |
+
+## 8. öneri (26 Aralık, 16.00): Adaptive Multi-Resolution Agent
+
+Codex'in yazdığı yeni ajan. 32 kareyle genele bakıyor, seyrek kliplerle başlıyor, sonra her gözlemden sonra hangi klibe bakacağını yeniden seçiyor (keşfet, komşusuna bak, olayın ardına bak). Bütçe bitince duruyor. Kodu okuduk: ajan yalnızca istediği klibin puanını görüyor, kayıtlardan yeniden oynatma adil.
+
+Öneri "taramadan +3,5 puan iyi" diyor. Ama aynı anda üç şey değişiyor: döngü kapalı, yumuşatma açık, klipler seçilerek bakılıyor. Ayırınca (5 saniyelik aralıklar, Acc@GQA):
+
+| Yöntem | 100 ayar sorusu | 200 yeni soru | Kare (200 yeni soru) |
+|---|---|---|---|
+| Tarama, eski döngü | 35 | 32,5 | 105 |
+| Döngüsüz tarama | 34 | 33,5 | |
+| Döngüsüz tarama + yumuşatma 0,25 | 36 | 35 | |
+| **`adaptive_96`** | 36 | **36** | **81** |
+| Aynı bütçe, eşit aralıklı klipler | 35 | 32,5 | 81 |
+| `adaptive` (64 kare) | 32 | 30,5 | 61 |
+
+- **Uyarlanır aramanın kendi katkısı küçük:** döngüsüz ve yumuşatılmış taramaya göre 300 soruda +0,7 (−1,3 ile +2,6).
+- 300 sorunun 169'unda video kısa olduğu için `adaptive_96` zaten bütün kliplere bakıyor, yani taramayla aynı.
+- **Ayara duyarlı:** başlangıç klibi 10 yerine 8 olunca 31 / 34, 12 olunca 34 / 34,5, 14 olunca 32 / 33,5. Önerilen değer en iyi nokta, bu yüzden sayı iyimser.
+- **Değerli tarafı maliyet:** yaklaşık %23 daha az kareyle benzer sonuç. Kare seçimi eşit aralıklı kliplerden iyi görünüyor.
+- 200 yeni soru artık birçok sürümü karşılaştırmakta kullanıldı, bu sürümler için temiz sınama değil.
+
+**Karar:** ana yöntem değişmiyor, tasarım dondurulmuş durumda. Bu ajan yalnızca taramanın da baktığı kliplere baktığı için testte GPU olmadan, taramanın kayıtlarından hesaplanabilir.
