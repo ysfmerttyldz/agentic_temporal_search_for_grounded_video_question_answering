@@ -262,6 +262,23 @@ Aralıklar eşitlenmeden, her yöntemin kendi aralığıyla: Acc@GQA 32,5'e 23,0
 - Önceki bulgularda sabit adımlı aramayı öne çıkaran sayılar yalnızca ayar sorularından geliyor, onlara dayanarak sonuç yazılmamalı.
 - Sabit adımlı arama yedek yöntem olmaktan çıktı. Raporda "denedik, yeni sorularda tutmadı" diye yer alacak.
 
+**26. Tarama ajanının bulduğu 5 saniye cevap için yeterli, ama gerekli değil.** Yeni soruların ilk 100'ü. Aynı model 16 kareyle yeniden cevaplıyor: yalnızca bulunan 5 saniyeden, sonra o 5 saniye çıkarılmış videodan. Gerçek kanıt kendi uzunluğunda.
+
+| Kanıt | Yalnızca o gösterilince doğruluk | O çıkarılınca doğruluk |
+|---|---|---|
+| **Tarama ajanı** | **79** | 76 |
+| Gerçek kanıt (insan etiketi) | 77 | 73 |
+| Baseline | 74 | 71 |
+| Sabit adımlı | 66 | 71 |
+| Rastgele 5 saniye | 62 | 80 |
+
+Videonun tamamı (16 kare): 77.
+
+- **Yeterlilik:** taramanın 5 saniyesi rastgele 5 saniyeden +17,0 (+9,1 ile +25,3), sabit adımlıdan +13,0 (+5,2 ile +21,0) iyi. Baseline'ın 5 saniyesinden +5,0 (−2,0 ile +12,1), kanıtlı değil. Videonun tamamıyla arasında fark görünmüyor: +2,0 (−5,2 ile +9,3).
+- **Gereklilik gösterilemedi:** taramanın kanıtı çıkarılınca kayıp, rastgele parça çıkarmaya göre +4,0 (−2,1 ile +11,0). Baseline'da +9,0 (+2,0 ile +16,5), gerçek kanıtta +7,0 (+1,0 ile +14,0).
+- **Gerçek kanıt çıkarılınca bile doğruluk yalnızca 77'den 73'e iniyor** (−4,0, −11,5 ile +3,0). Model bu soruların çoğunu o anı görmeden de cevaplıyor. Kanıtı daha iyi bulmanın doğruluğu neden artırmadığını bu açıklıyor olabilir.
+- Sınırlar: 100 soru. Tarama, klipleri kendi cevabını destekledikleri için seçiyor ve aynı model yeniden cevaplıyor, bu yüzden yeterlilik kısmen modelin kendisiyle tutarlılığını ölçüyor. Rastgele parça bazen gerçek kanıta denk geliyor.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
