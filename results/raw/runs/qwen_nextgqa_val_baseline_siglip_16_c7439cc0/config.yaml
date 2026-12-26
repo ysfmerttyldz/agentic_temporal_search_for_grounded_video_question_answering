@@ -1,0 +1,69 @@
+seed: 42
+data:
+  root: data
+  dataset: nextgqa
+  split: val
+  qtypes:
+  - TN
+  - TP
+  n: 100
+model:
+  backend: qwen
+  name: unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit
+  max_new_tokens: 384
+  frame_size: 448
+retriever:
+  name: google/siglip2-base-patch16-224
+  fps: 1.0
+  cache_dir: .cache/siglip
+baseline:
+  n_frames: 16
+  frames: siglip
+baseline_variants:
+  uniform_16:
+    n_frames: 16
+  siglip_16:
+    n_frames: 16
+    frames: siglip
+  oracle_16:
+    n_frames: 16
+    frames: oracle
+agent:
+  coarse_frames: 8
+  max_frames: 32
+  max_steps: 5
+  top_k: 4
+  zoom_frames: 6
+  max_candidates: 5
+  confidence: 0.7
+  anchor_candidates: 3
+  follow_seconds: 5
+  position_weight: 0.15
+  use_follow: true
+  use_planner: true
+  verifier_sees_notes: true
+  use_search: true
+  use_verify: true
+  score_segments: true
+  verbal_confidence: false
+ablations:
+  no_follow:
+    use_follow: false
+  no_planner:
+    use_planner: false
+  no_notes:
+    verifier_sees_notes: false
+  no_search:
+    use_search: false
+  no_verify:
+    use_verify: false
+  no_segment_scoring:
+    score_segments: false
+  verbal_confidence:
+    verbal_confidence: true
+  frames_16:
+    max_frames: 16
+cost:
+  reference: claude-haiku-5-5
+  input_per_mtok: 0.1
+  output_per_mtok: 0.5

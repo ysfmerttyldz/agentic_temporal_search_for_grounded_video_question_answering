@@ -1,0 +1,17 @@
+{
+  "n": 10,
+  "Acc": 80.0,
+  "Acc_C": 75.0,
+  "Acc_T": 83.33333333333333,
+  "mIoP": 12.200000000000006,
+  "IoP@0.5": 10.0,
+  "mIoU": 3.1517373843198904,
+  "IoU@0.5": 0.0,
+  "Acc@GQA": 10.0,
+  "Acc@GQA_IoU": 0.0,
+  "avg_n_frames": 32.0,
+  "avg_calls": 1.0,
+  "avg_input_tokens": 5787.8,
+  "avg_output_tokens": 28.7,
+  "avg_model_seconds": 7.44958073999951
+}

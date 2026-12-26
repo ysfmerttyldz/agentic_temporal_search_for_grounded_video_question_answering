@@ -3,7 +3,7 @@
 Everything in this folder except this README is git-ignored. Recreate it with:
 
 ```bash
-pip install remotezip pandas
+pip install remotezip
 python scripts/download_data.py --annotations
 python scripts/download_data.py --nextqa-videos
 python scripts/download_data.py --egoschema-videos --subset-only   # ~10.6 GB

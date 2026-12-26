@@ -9,6 +9,8 @@ results/*
 # keep small summary tables if you want them versioned
 !results/*.md
 !results/*.csv
+# copies of finished runs; new runs are written to results/runs
+!results/raw/
 
 # Video / embedding / model files anywhere
 *.mp4
@@ -63,3 +65,13 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------- LaTeX build ----------
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/main.pdf

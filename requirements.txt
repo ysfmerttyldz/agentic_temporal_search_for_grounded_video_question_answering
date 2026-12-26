@@ -1,23 +1,22 @@
-# Data download / handling
-remotezip
-pandas
-pyarrow
-
-# Video I/O
-decord
-opencv-python
-
-# Models (local, single 12 GB GPU)
 # Install the CUDA build of torch first: https://pytorch.org/get-started/locally/
 torch>=2.4
-transformers>=4.49
+torchvision
+transformers>=4.56
 accelerate
-autoawq            # 4-bit Qwen2.5-VL-7B-AWQ
-qwen-vl-utils
-open_clip_torch    # SigLIP / CLIP frame retrieval
+bitsandbytes        # 4-bit Qwen2.5-VL-7B
+sentencepiece       # SigLIP tokenizer
+protobuf
 
-# Experiments / analysis
+# Data and video
+remotezip
+opencv-python
+pillow
+
+# Experiments, notebook and tests
 numpy
+pandas
 pyyaml
 tqdm
 matplotlib
+jupyter
+pytest

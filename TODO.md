@@ -1,56 +1,57 @@
 # TODO
 
-Six-week plan. Owners are a suggestion: **YM** = Yusuf Mert, **YB** = Yavuz Bahadır.
+**Deadline: 3 January 2027, 23:59.** Owners are a suggestion: **YM** = Yusuf Mert, **YB** = Yavuz Bahadır.
 
-## Week 0 – Setup ✅
+The submission announcement replaces the project brief where they differ: the report is **6 pages maximum** (not 6–8) and a **2-minute video** is required.
 
-- [x] Repo, folder structure, `.gitignore`
-- [x] `scripts/download_data.py`
-- [x] Annotations: NExT-QA, NExT-GQA, EgoSchema
-- [x] EgoSchema 500-subset videos
-- [x] NExT-QA val/test videos (1570, also covers NExT-GQA)
+## Done
 
-## Week 1 – Data pipeline + proposal
+- [x] Repo, folder structure, download script
+- [x] All annotations and videos downloaded (NExT-QA / NExT-GQA val + test, EgoSchema 500)
+- [x] Loaders, frame extraction, SigLIP retriever, VLM wrapper, baseline, agent loop, metrics, cost estimate
+- [x] Metrics cross-checked against the official NExT-GQA script
+- [x] Notebook runs top to bottom with the mock backend
+- [x] Literature review and design update, see [docs/RESEARCH.md](docs/RESEARCH.md)
+- [x] Report skeleton (the report is written last, after the results) in ICLR 2027 style
 
-- [ ] One-page proposal (both)
-- [ ] `src/data/`: loaders for the 3 datasets → common `Sample(qid, video_path, question, options, answer, qtype, gt_segments)` (YM)
-- [ ] Fixed, seeded eval splits: NExT-GQA dev (300 from val), NExT-GQA test (1000), NExT-QA test descriptive, EgoSchema 500 (YM)
-- [ ] `src/video/frames.py`: frames at given timestamps / uniform N frames (YM)
-- [ ] `scripts/precompute_embeddings.py`: SigLIP features at 1 fps for all videos, cached on disk (YM)
-- [ ] `src/models/`: common `generate(prompt, images)` interface, local Qwen2.5-VL backend; check memory and speed on the RTX 3060 (YB)
-- [ ] Response cache keyed by (video, frames, prompt) (YB)
+- [x] Real model runs on the 12 GB GPU; loading and memory fixed; pilots on 10 and 30 val questions
+- [x] Focus narrowed to before/after questions (25 December); `follow` tool added
 
-## Week 2 – Baseline
+- [x] Main method chosen on val: the scan agent. It beats the baseline in Acc@GQA on 200 held-out questions, see [notes/bulgular.md](notes/bulgular.md)
 
-- [ ] `src/baselines/single_pass.py`: same VLM, 8 / 16 / 32 uniform frames (YB)
-- [ ] `src/eval/metrics.py`: Acc, per-type Acc, mIoP, IoP@0.5, mIoU, IoU@0.5, Acc@GQA; cross-check against the official NExT-GQA eval (YM)
-- [ ] Run format: `results/runs/<run_id>/{config.yaml, preds.jsonl, metrics.json}` (both)
-- [ ] Baseline results on all eval splits
-- [ ] Time/memory profile on 50 questions → decide 7B-AWQ vs 3B
+## 1. Experiments still to run (26-28 December, one queue, about 40 hours)
 
-## Weeks 3–4 – Agent
+- [x] 26 Dec: loops compared on 300 questions, `duel` when unsure chosen by the rule in the notes, **design frozen**
+- [ ] `scan_no_event` and `uniform_8` on the tuning questions
+- [ ] **Main comparison:** baseline, scan agent, whole video at 1 fps on all 1449 before/after questions of `test`
+- [ ] **Equal budget:** baseline with 96 frames on 500 of these questions, against the scan agent (105 frames on average on val)
+- [ ] **Fewer clips:** `adaptive_96` from the stored scan run on test, no GPU: `scripts/replay_adaptive.py`
+- [ ] **Second dataset:** EgoSchema, 200 questions: blind, baseline, whole video, scan agent; accuracy only, it has no evidence labels
+- [ ] On 300 `test` questions: blind, 8 / 16 / SigLIP / oracle frames, scan without the event, evidence test
 
-- [ ] `src/agent/tools.py`: `search`, `zoom`, `caption` (YM: search/zoom, YB: caption)
-- [ ] `src/agent/loop.py`: planner, tool-call parsing, stopping rule (confidence / same answer twice / budget) (YB)
-- [ ] `src/agent/prompts.py` (YB)
-- [ ] Trace logging: every step, tool call and frame to `traces.jsonl` (both)
-- [ ] Agent v1 runs end-to-end on NExT-GQA dev — **end of week 3**
-- [ ] Grounding: evidence frames → `[t0, t1]`; compare (a) span of evidence frames, (b) LLM-predicted span, (c) SigLIP similarity around evidence (both)
-- [ ] Optional `detect(object)` tool (Grounding DINO / YOLO-World)
-- [ ] Prompt tuning on dev only → agent v2 beats baseline on dev — **end of week 4**
+After the freeze, no file in `src/agent` and no setting of the scan agent changes, and nothing is chosen on `test`.
 
-## Week 5 – Evaluation
+## 2. Writing (27-31 December)
 
-- [ ] Final runs on test splits (baseline + agent)
-- [ ] Ablations: no `search` (uniform only), no self-check, frame budget vs accuracy curve, VLM size (3B vs 7B)
-- [ ] Local vs API model comparison (same agent, different backend)
-- [ ] Error analysis: right answer / wrong grounding, wrong answer / right grounding, failure categories
-- [ ] Figures in `figures/`
+- [ ] 27-28 Dec: scan agent and evidence test in the notebook; cost table
+- [ ] 28-29 Dec: figures, at least two solved and two failed examples with frames and timeline
+- [ ] 28-29 Dec: error analysis: right answer with wrong evidence and the reverse (both)
+- [ ] 29-31 Dec: report
 
-## Week 6 – Delivery
+## Report checklist
 
-- [ ] Report, 6–8 pages
-- [ ] Demo: step-by-step trace viewer (question → searched moments → answer + segment)
-- [ ] Slides and presentation
-- [ ] Individual contribution statements
-- [ ] README: final results table, reproduction commands
+- [ ] Baseline explained in as much detail as the agent (prompt, frames, output format)
+- [ ] Settings table: number of questions and videos per dataset, model, frames, thresholds, hardware
+- [ ] Comparison across datasets uses the same metric (accuracy) and the same methods
+- [ ] Sample sizes and confidence intervals next to every main result
+- [ ] Efficiency next to accuracy for every method: images sent, tokens, seconds, GPU memory; whole video vs agent by video length
+- [ ] Discussion: why it works, where it fails, what the ablations show, limitations, cost
+
+## 3. Delivery (31 December – 3 January, 3 January is the reserve day)
+
+- [ ] Notebook: restart and run all with the real model, keep the outputs, check that no key is visible
+- [ ] Decide how the notebook reaches `src/`: public repo or a zip with the whole repo
+- [ ] Report: no red `\todo` left, at most 6 pages without references
+- [ ] Author contribution statement, written by each author, and AI use statement (Claude Code, OpenAI Codex)
+- [ ] 2-minute video, see [video/README.md](video/README.md)
+- [ ] README: final results table
