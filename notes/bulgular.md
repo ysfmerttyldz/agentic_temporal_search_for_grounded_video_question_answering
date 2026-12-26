@@ -1,6 +1,6 @@
 # Şu ana kadarki bulgular
 
-**Son güncelleme:** 26 Aralık 2026, 02.05. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
+**Son güncelleme:** 26 Aralık 2026, 12.55. Bütün sayılar NExT-GQA `val` üzerinden, yani ara sonuç. Rapordaki ana sonuçlar `test` üzerinden olacak. Koşuların ayrıntısı: [deney-gunlugu.md](deney-gunlugu.md).
 
 > **Düzeltme (26 Aralık, 02.20).** Model aralığı bazen `[1.4 - 4.2]` diye yazıyor. Kod bunu okuyamıyor, doğru cevabı bile yanlış sayıyordu. Bu, yalnızca JSON yazan yöntemleri, yani **baseline'ları** etkiliyordu. Kayıtlı cevaplar yeniden puanlandı:
 >
@@ -12,9 +12,34 @@
 >
 > Sabit adımlının baseline'a farkı artık: doğruluk +1 (−7 ile +9), Acc@GQA +3 (−5 ile +12). 5 saniyeye eşitken Acc@GQA (IoU) farkı +1 (−8 ile +10). 60 saniyeden uzun videolarda Acc@GQA 37'ye 13, fark +23 (+10 ile +39), yani 17. bulgu duruyor. **Aşağıdaki tablolar düzeltmeden önceki sayılarla yazıldı.**
 
-> **Özet:** Önce/sonra sorularında, hep aynı adımları izleyen basit yöntem kanıtı ajandan belirgin biçimde daha iyi buluyor. Ama sabit yöntem de baseline'ı geçmiş sayılmaz: IoU'daki büyük üstünlüğü, aralık uzunlukları eşitlenince neredeyse kayboluyor. Kayıp, aramanın kendisinden çok küçük modelin karar verdiği adımlarda görünüyor: hangi aracı kullanacağı ve hangi kanıt aralığını seçeceği.
 
-## Oldukça sağlam olanlar
+## Gece koşularının özeti (25-26 Aralık)
+
+**Tarama ajanı, hiç görmediği 200 soruda cevabın kanıtını baseline'dan daha iyi buldu. Cevap doğruluğu artmadı.** Aşağıda skor, aksi yazmıyorsa Acc@GQA; bütün aralıklar 5 saniye.
+
+| Ne denedik? | Ne bulduk? | Sorular | Bulgu |
+|---|---|---|---|
+| Kliplere nasıl soralım? | "Bu cevabı destekliyor mu?" 35, "şunu gösteriyor mu?" 33. Fark kanıtlı değil | 100 ayar | 20 |
+| **Tarama ajanı, baseline'a karşı** | **32,5'e 22,0: +10,5 (+2,6 ile +18,6).** 60 sn'den uzun videolarda 38'e 12 | 200 yeni | 23 |
+| Videonun tamamını göstermek | 26,5. Tarama önde, farkı kanıtlı değil: +6,0 (−1,9 ile +13,7) | 200 yeni | 24 |
+| Sabit adımlı arama | Tutmadı: 20,5. Doğruluğu baseline'dan 7,5 puan düşük | 200 yeni | 25 |
+| Taramadan sonraki döngü | Yardım etmedi: 1 cevabı düzeltti, 6 cevabı bozdu | 200 yeni | 23 |
+| Bulunan 5 saniye yeterli mi? | Evet: yalnızca o anla doğruluk 79, videonun tamamıyla 77 | 100 yeni | 26 |
+| O an silinirse? | Model çoğunu yine biliyor: doğruluk 76 | 100 yeni | 26 |
+| Planlama | Sabit adımlara bir şey katmadı, tek başına da baseline'ı geçmedi | 100 ayar | 27, 28 |
+
+**Öğrendiklerimiz**
+
+1. Ana yöntem tarama ajanı. Sabit adımlı arama yeni sorularda elendi.
+2. Yeni sorularla sınamak şarttı: ayar sorularındaki bazı iyi sonuçlar tekrarlanmadı.
+3. En güçlü rakip videonun tamamı: yaklaşık 3 kat hızlı ve sonucu taramaya yakın.
+4. Doğruluğun artmamasının muhtemel sebebi, modelin bu soruların çoğunu kanıtı görmeden de bilmesi.
+
+**Açık sorular:** Döngü düzelir mi (deneme sürüyor)? Tarama, videonun tamamını gerçekten geçiyor mu (1.449 soruluk final test)?
+
+> Aşağıdaki bulgular zaman sırasıyla. 1-19 arası yalnızca ayar sorularından geliyor. Sabit adımlı aramayı öne çıkaranlar 25. bulguyla geçerliliğini yitirdi.
+
+## Oldukça sağlam olanlar (ilk koşular, ayar soruları)
 
 **1. Genel ajan baseline'dan ayırt edilemiyor.** 100 soruda doğruluk 67'ye 66, Acc@GQA 25'e 24. Acc@GQA farkının %95 güven aralığı −9 ile +11. Ajan 3,4 kat yavaş.
 
@@ -280,6 +305,8 @@ Videonun tamamı (16 kare): 77.
 - Sınırlar: 100 soru. Tarama, klipleri kendi cevabını destekledikleri için seçiyor ve aynı model yeniden cevaplıyor, bu yüzden yeterlilik kısmen modelin kendisiyle tutarlılığını ölçüyor. Rastgele parça bazen gerçek kanıta denk geliyor.
 
 **27. Planlama sabit adımlara bir şey katmıyor (ayar soruları).** Düzeltilmiş kod, 100 soru, 5 saniyelik aralıklar: sabit adımlar + planlama 75 / 30 / 34 (doğruluk / Acc@GQA / IoU'lu), planlamasız 75 / 31 / 35.
+
+**28. Yalnızca planlamayla ilerleyen ajan baseline'ı geçmiyor (ayar soruları).** 100 soru, 5 saniyelik aralıklar: 74 / 26 / 30, baseline 74 / 27 / 31. Süre 24 sn. 60 saniyeden uzun videolarda ikisi de Acc@GQA 13. Taramanın bu ajana farkı Acc@GQA +9,0 (−2,0 ile +19,6).
 
 ### Döngüyü düzeltme planı (26.12, sonuçlardan önce yazıldı)
 
