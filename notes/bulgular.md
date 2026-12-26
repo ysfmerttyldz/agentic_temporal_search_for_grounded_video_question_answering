@@ -201,6 +201,19 @@ Yeni ajan, 100 önce/sonra sorusu:
 - Bedeli: baseline'ın yaklaşık 4 katı süre.
 - **Yeni 200 sorunun sonuçları gelmeden (05.05) yazılan karar:** ana yöntem döngülü tarama ajanı, ayarları değişmeyecek. Ana karşılaştırma, 5 saniyeye eşitlenmiş aralıklarla Acc@GQA'da baseline'a fark.
 
+**22. Modele videonun tamamını göstermek kanıtı bulmaya yetmiyor.** `dense_1fps` (saniyede bir kare, soru başına ortalama 47 kare), 100 ayar sorusu, bütün aralıklar 5 saniye:
+
+| Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Acc@GQA, 60 sn'den uzun | Süre |
+|---|---|---|---|---|---|
+| Videonun tamamı | 75 | 24 | 30 | 13 | 11,4 sn |
+| Baseline (32 kare) | 74 | 27 | 31 | 13 | 8,8 sn (model) |
+| Sabit adımlı | 75 | 31 | 35 | **33** | 21,1 sn (model) |
+| **Tarama ajanı** | 76 | **35** | **41** | 30 | 34,0 sn |
+
+- Tarama ajanının videonun tamamına farkı: **Acc@GQA +11,0 (+2,0 ile +20,8), IoU'lu +11,0 (+2,0 ile +20,6)**.
+- 17. bulgudaki rakip açıklama bu sorularda desteklenmiyor: uzun videolarda daha sık kare vermek baseline'ı iyileştirmedi (13'e 13). Kazanç kare sıklığından değil, aramadan geliyor gibi.
+- Sınır: videonun tamamına bakan yöntem daha ucuz ve doğrulukta geride değil. Taramanın getirisi yalnızca kanıtta.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
