@@ -396,6 +396,14 @@ def test_scan_loop_compares_rivals_only_when_unsure(sample, cfg):
     assert len(scan(sample, cfg, [[0.2] * 5, [0.98, 0.0, 0.02, 0.0, 0.0]]).trace[2]["times"]) < wide
 
 
+def test_only_a_broken_last_line_is_dropped(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    path.write_text('{"a": 1}\n{"a": 2}', encoding="utf-8")
+    assert read_jsonl(path) == [{"a": 1}, {"a": 2}] and path.read_text(encoding="utf-8").endswith("\n")
+    path.write_text('{"a": 1}\n{"a": ', encoding="utf-8")
+    assert read_jsonl(path) == [{"a": 1}] == read_jsonl(path)
+
+
 def test_peak_segment():
     times, scores = np.arange(6.0), np.array([0, 0, 8, 10, 0, 0.0])
     assert peak_segment(times, scores, 3) == [1.5, 3.5]

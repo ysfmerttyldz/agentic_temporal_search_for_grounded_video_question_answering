@@ -35,12 +35,20 @@
 | 3 | **Final test:** baseline | 1.449 test | 3 saat |
 | 4 | **Final test:** tarama ajanı | 1.449 test | 13 saat |
 | 5 | **Final test:** videonun tamamı | 1.449 test | 4 saat |
+| 5b | **Eşit bütçe:** 96 kare gören baseline (`uniform_96`) | 500 test | 4-5 saat |
 | 6 | EgoSchema: `blind`, baseline, videonun tamamı, tarama ajanı | 200 | 7-8 saat |
 | 7 | `blind`, 8 kare, 16 kare, SigLIP, oracle | 300 test | 2-3 saat |
 | 8 | Olay bilgisi olmadan tarama | 300 test | 3 saat |
 | 9 | Kanıtı çıkarma deneyi | 300 test | 3 saat |
 
-Toplam yaklaşık 40 saat, 28 Aralık sabahı-öğleni. Süreler val ölçümlerinden tahmin. Ana karşılaştırma öne alındı, bir aksilik olursa en önemli sayılar hazır olsun. `scan_no_loop` ve `scan_ground_only` test kayıtlarından hesaplanacak. Yazım takvimi: [TODO.md](../TODO.md).
+Toplam yaklaşık 45 saat, 28 Aralık öğleden sonrası. Süreler val ölçümlerinden tahmin. Ana karşılaştırma öne alındı, bir aksilik olursa en önemli sayılar hazır olsun. `scan_no_loop` ve `scan_ground_only` test kayıtlarından hesaplanacak. Yazım takvimi: [TODO.md](../TODO.md).
+
+**Testten önce yazılan analiz planı (26 Aralık, 15.20)**
+
+- Ana karşılaştırma: tarama ajanı ile baseline, Acc@GQA, aralıklar 5 saniyeye eşit. İkinci karşılaştırma: tarama ajanı ile videonun tamamı.
+- Eşit bütçe: tarama ajanı ile `uniform_96`, aynı 500 soruda. Tarama öndeyse kazanç yalnızca kare sayısıyla açıklanamaz. Önde değilse raporda bu açıkça yazılır.
+- Yan sonuç, seçim için kullanılmayacak: kayıtlı klip puanlarından komşu ağırlığı 0,25 olan yumuşatma (7. incelemenin önerisi).
+- `after` ve `before` soruları ayrıca verilecek (1.356 ve 93 soru).
 
 ## İlk gecenin deney sırası
 

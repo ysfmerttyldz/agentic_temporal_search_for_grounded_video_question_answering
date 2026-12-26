@@ -24,6 +24,7 @@ The submission announcement replaces the project brief where they differ: the re
 - [ ] 26 Dec, afternoon: compare the loops on 300 questions, choose one by the rule in the notes, **freeze the design**
 - [ ] `scan_no_event` and `uniform_8` on the tuning questions
 - [ ] **Main comparison:** baseline, scan agent, whole video at 1 fps on all 1449 before/after questions of `test`
+- [ ] **Equal budget:** baseline with 96 frames on 500 of these questions, against the scan agent (105 frames on average on val)
 - [ ] **Second dataset:** EgoSchema, 200 questions: blind, baseline, whole video, scan agent; accuracy only, it has no evidence labels
 - [ ] On 300 `test` questions: blind, 8 / 16 / SigLIP / oracle frames, scan without the event, evidence test
 

@@ -61,7 +61,12 @@ def read_jsonl(path: Path) -> list[dict]:
         return []
     text = path.read_text(encoding="utf-8")
     if text and not text.endswith("\n"):
-        text = text[:text.rfind("\n") + 1]
+        start = text.rfind("\n") + 1
+        try:
+            json.loads(text[start:])
+            text += "\n"  # the line is complete, only its end is missing
+        except json.JSONDecodeError:
+            text = text[:start]
         path.write_text(text, encoding="utf-8")
     return [json.loads(x) for x in text.splitlines()]
 

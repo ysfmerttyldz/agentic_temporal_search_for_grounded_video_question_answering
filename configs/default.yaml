@@ -34,6 +34,7 @@ baseline:
 baseline_variants:
   dense_1fps: {n_frames: 96, frames: dense}   # the whole video, one frame per second; n_frames is the cap
   dense_64: {n_frames: 64, frames: dense}     # for 3-minute EgoSchema videos: more does not fit well on 12 GB
+  uniform_96: {n_frames: 96}                  # as many frames as the scan agent sees: is it only the budget?
   uniform_16: {n_frames: 16}
   uniform_8: {n_frames: 8}                    # how much is lost with a very small budget?
   siglip_16: {n_frames: 16, frames: siglip}   # retrieval without an agent
