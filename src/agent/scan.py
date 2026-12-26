@@ -26,6 +26,10 @@ from src.video.frames import Video, uniform_times
 
 SHOWS = "Does this clip show the following: {what}? Answer Yes or No."
 
+SUPPORTS = """A question about this video: {question}?
+Proposed answer: {what}
+Does this clip show the moment that supports this answer? Answer Yes or No."""
+
 ANSWER = """The images are frames of one video of {duration:.0f} seconds, each preceded by its timestamp.
 {question}
 
@@ -87,7 +91,9 @@ def run_scan(sample: Sample, video: Video, vlm, cfg: dict, retriever=None) -> Pr
     parsed = parse_relation(sample.question) if c["use_event"] else None
     relation, event_text, where = parsed or (None, None, None)
     centres, length = clip_grid(video.duration, c["clip_seconds"], c["max_clips"])
-    questions = [SHOWS.format(what=x) for x in ([event_text] if parsed else []) + sample.options]
+    option_prompt = {"shows": SHOWS, "supports": SUPPORTS}[c["wording"]]
+    questions = ([SHOWS.format(what=event_text)] if parsed else []) + [
+        option_prompt.format(what=o, question=sample.question) for o in sample.options]
     rows = []
     for centre in centres:
         times = [round(float(centre + k * length / c["clip_frames"]), 2)

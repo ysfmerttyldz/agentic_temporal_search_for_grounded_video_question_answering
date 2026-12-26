@@ -82,6 +82,8 @@ scan:
   clip_seconds: 2         # both papers: 2 to 3 seconds per clip
   clip_frames: 3
   max_clips: 48           # longer videos get longer clips, so the cost stays bounded
+  wording: supports       # shows (does the clip show the option?) | supports (does it support the option as an
+                          # answer to the question?). Chosen on val
   use_event: true         # after/before questions: also look for the event and require the right order
   horizon: 10             # seconds between the event and the evidence
   position_weight: 2.0    # for "at the start / in the middle / at the end"

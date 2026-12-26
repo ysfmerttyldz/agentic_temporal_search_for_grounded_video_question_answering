@@ -168,6 +168,22 @@ Yeni ajan, 100 önce/sonra sorusu:
 - **6. bulgudaki "sabit adımlar ajandan iyi" sonucu eski seçiciye bağlıymış.** Yeni seçicilerle fark kanıtlanmış değil. "Planlama kanıtı kötüleştiriyor" diyemeyiz. Söyleyebildiğimiz: planlama, eklediği süreye karşılık bir kazanç göstermedi.
 - **Karar: `choose`.** Ana ölçümde (Acc@GQA) iki yöntemde de birinci. IoU'lu ölçümde `inside` önde, aralarındaki fark küçük. Seçim bu 100 soruda yapıldığı için sayısı biraz iyimser, asıl ölçüm yeni 200 soruda.
 
+**20. Tarama ajanı ayar sorularında ilk kez baseline'ın önünde görünüyor.** Döngü olmadan, kayıtlı klip eğrilerinden (100 soru, bütün aralıklar 5 saniye, baseline düzeltilmiş). Her hücre Acc@GQA / Acc@GQA (IoU):
+
+| Yöntem | Hepsi | 60 sn'den uzun (30 soru) | 60 sn veya kısa (70) |
+|---|---|---|---|
+| Baseline | 27 / 31 | 13 / 17 | 33 / 37 |
+| Sabit adımlı (`choose`) | 31 / 35 | 33 / 33 | 30 / 36 |
+| Tarama, "klip şunu gösteriyor mu?" | 33 / 35 | **37 / 37** | 31 / 34 |
+| **Tarama, "klip bu cevabı destekliyor mu?"** | **35 / 40** | 30 / 30 | **37 / 44** |
+| Aynısı, olay ve sıra bilgisi olmadan | 30 / 34 | 27 / 30 | 31 / 36 |
+
+- Seçilen taramanın baseline'a farkı: Acc@GQA +8,0 (−1,0 ile +17,5), IoU'lu +9,0 (0,0 ile +18,1). **Sınırda, henüz kanıt değil.**
+- Olay ve sıra bilgisi +5,0 katıyor görünüyor (−2,1 ile +12,3).
+- 1.632 kuralı deneyip en iyisini seçmek işe yaramıyor: videolar bölünüp dürüst ölçülünce kazanç kayboluyor (30 / 27). Bu yüzden en iyi kuralı almadık, varsayılandan tek bir şeyi, soru cümlesini değiştirdik. Aynı klipte olay ve cevap sayılsın mı (dış incelemedeki soru), fark etmiyor: 35'e 36.
+- Uzun videolarda diğer soru cümlesi önde görünüyor, ama 30 soruda fark belirsiz.
+- **Ayarlar 04.10'da sabitlendi.** Yeni 200 soru bu ayarla bir kez çalışacak.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |

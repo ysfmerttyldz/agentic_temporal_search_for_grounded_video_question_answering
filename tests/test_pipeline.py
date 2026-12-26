@@ -361,7 +361,7 @@ class ScanScript:
 
     def choose_many(self, images, questions, labels):
         t, self.clip = 1 + 2 * self.clip, self.clip + 1
-        yes = lambda q: ("jumping" in q and t == 5) or (": b?" in q and t == 9)
+        yes = lambda q: ("following: jumping" in q and t == 5) or ((": b?" in q or "answer: b\n" in q) and t == 9)
         return [[0.9, 0.1] if yes(q) else [0.1, 0.9] for q in questions]
 
 
@@ -371,7 +371,9 @@ def scan(sample, cfg, answers):
         return run_scan(q, v, ScanScript(answers), cfg)
 
 
-def test_scan_agent_finds_tests_and_stops(sample, cfg):
+@pytest.mark.parametrize("wording", ["shows", "supports"])
+def test_scan_agent_finds_tests_and_stops(sample, cfg, wording):
+    cfg["scan"]["wording"] = wording
     even, sure_b, sure_a = [0.2] * 5, [0, 1, 0, 0, 0], [1, 0, 0, 0, 0]
     p = scan(sample, cfg, [even, sure_b])
     assert (p.stop, p.answer, p.segment) == ("confirmed", 1, [6.5, 11.5])
