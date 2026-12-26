@@ -185,8 +185,8 @@ Codex'in yazdığı yeni ajan. 32 kareyle genele bakıyor, seyrek kliplerle baş
 | Yöntem | 100 ayar sorusu | 200 yeni soru | Kare (200 yeni soru) |
 |---|---|---|---|
 | Tarama, eski döngü | 35 | 32,5 | 105 |
-| Döngüsüz tarama | 34 | 33,5 | |
-| Döngüsüz tarama + yumuşatma 0,25 | 36 | 35 | |
+| Döngüsüz tarama | 34 | 33,5 | 96 |
+| Döngüsüz tarama + yumuşatma 0,25 | 36 | 35 | 96 |
 | **`adaptive_96`** | 36 | **36** | **81** |
 | Aynı bütçe, eşit aralıklı klipler | 35 | 32,5 | 81 |
 | `adaptive` (64 kare) | 27 | 30,5 | 61 |
@@ -194,7 +194,7 @@ Codex'in yazdığı yeni ajan. 32 kareyle genele bakıyor, seyrek kliplerle baş
 - **Uyarlanır aramanın kendi katkısı küçük:** döngüsüz ve yumuşatılmış taramaya göre 300 soruda +0,7 (−1,3 ile +2,6).
 - 300 sorunun 169'unda video kısa olduğu için `adaptive_96` zaten bütün kliplere bakıyor, yani taramayla aynı.
 - **Ayara duyarlı:** başlangıç klibi 10 yerine 8 olunca 31 / 34, 12 olunca 34 / 34,5, 14 olunca 32 / 33,5. Önerilen değer en iyi nokta, bu yüzden sayı iyimser.
-- **Değerli tarafı maliyet:** yaklaşık %23 daha az kareyle benzer sonuç. Kare seçimi eşit aralıklı kliplerden iyi görünüyor.
+- **Değerli tarafı maliyet:** benzer sonuç, eski döngülü taramadan %23, döngüsüz taramadan %16 daha az kareyle (105 ve 96 yerine 81). Kare seçimi eşit aralıklı kliplerden iyi görünüyor.
 - 200 yeni soru artık birçok sürümü karşılaştırmakta kullanıldı, bu sürümler için temiz sınama değil.
 
-**Karar:** ana yöntem değişmiyor, tasarım dondurulmuş durumda. Bu ajan yalnızca taramanın da baktığı kliplere baktığı için testte GPU olmadan, taramanın kayıtlarından hesaplanabilir.
+**Karar:** ana yöntem değişmiyor, tasarım dondurulmuş durumda. Bu ajan yalnızca taramanın da baktığı kliplere baktığı için testte GPU olmadan, taramanın kayıtlarından hesaplanacak: `scripts/replay_adaptive.py`. Ayarı testten önce sabitlendi. Fikir ve aramanın ilk hali Codex ile yazıldı, raporun yapay zeka kullanım beyanında geçmeli.

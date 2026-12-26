@@ -25,6 +25,7 @@ The submission announcement replaces the project brief where they differ: the re
 - [ ] `scan_no_event` and `uniform_8` on the tuning questions
 - [ ] **Main comparison:** baseline, scan agent, whole video at 1 fps on all 1449 before/after questions of `test`
 - [ ] **Equal budget:** baseline with 96 frames on 500 of these questions, against the scan agent (105 frames on average on val)
+- [ ] **Fewer clips:** `adaptive_96` from the stored scan run on test, no GPU: `scripts/replay_adaptive.py`
 - [ ] **Second dataset:** EgoSchema, 200 questions: blind, baseline, whole video, scan agent; accuracy only, it has no evidence labels
 - [ ] On 300 `test` questions: blind, 8 / 16 / SigLIP / oracle frames, scan without the event, evidence test
 
@@ -51,6 +52,6 @@ After the freeze, no file in `src/agent` and no setting of the scan agent change
 - [ ] Notebook: restart and run all with the real model, keep the outputs, check that no key is visible
 - [ ] Decide how the notebook reaches `src/`: public repo or a zip with the whole repo
 - [ ] Report: no red `\todo` left, at most 6 pages without references
-- [ ] Author contribution statement, written by each author, and AI use statement
+- [ ] Author contribution statement, written by each author, and AI use statement (Claude Code, OpenAI Codex)
 - [ ] 2-minute video, see [video/README.md](video/README.md)
 - [ ] README: final results table

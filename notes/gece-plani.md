@@ -48,6 +48,7 @@ Toplam yaklaşık 45 saat, 28 Aralık öğleden sonrası. Süreler val ölçüml
 - Ana karşılaştırma: tarama ajanı ile baseline, Acc@GQA, aralıklar 5 saniyeye eşit. İkinci karşılaştırma: tarama ajanı ile videonun tamamı.
 - Eşit bütçe: tarama ajanı ile `uniform_96`, aynı 500 soruda. Tarama öndeyse kazanç yalnızca kare sayısıyla açıklanamaz. Önde değilse raporda bu açıkça yazılır.
 - Yan sonuç, seçim için kullanılmayacak: kayıtlı klip puanlarından komşu ağırlığı 0,25 olan yumuşatma (7. incelemenin önerisi).
+- Yan sonuç, verimlilik: `adaptive_96` (32 genel kare + en çok 21 klip, 10 klipten başlar, komşu ağırlığı 0,25), tarama testinin kayıtlarından. Üç karşılaştırma: aynı bütçede eşit aralıklı klipler (`uniform_clips_96`), yumuşatılmış döngüsüz tarama, tarama ajanı. Sonuç ne çıkarsa çıksın ana yöntem değişmez. Süre ölçülmediği için yalnızca kare sayısı verilecek.
 - `after` ve `before` soruları ayrıca verilecek (1.356 ve 93 soru).
 
 ## İlk gecenin deney sırası

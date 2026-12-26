@@ -12,6 +12,7 @@ from src.agent.scan import evidence_curves, run_scan
 from src.baselines.single_pass import pick_times
 from src.config import apply_ablation, load_config
 from src.data.samples import Sample
+from src.eval.adaptive import VARIANTS, search
 from src.eval.evidence import outside, random_window, spread, window
 from src.eval.metrics import estimate_cost, evaluate, iou_iop, paired_difference
 from src.models.vlm import Generation, MockVLM
@@ -400,6 +401,21 @@ def test_frozen_design_of_the_scan_agent():
     """The settings chosen on val before the test runs. Changing them needs a new choice on val."""
     c = load_config()["scan"]
     assert (c["wording"], c["loop"], c["sure"], c["max_hypotheses"]) == ("supports", "duel", 0.9, 3)
+
+
+def test_adaptive_search_moves_towards_the_event_within_its_budget(cfg):
+    c, n = cfg["scan"], 40
+    centres, asked = np.arange(n) * 2 + 1.0, []
+
+    def observe(i):  # event in clip 21, option 1 in clip 22; everything else is dull
+        assert i not in asked
+        asked.append(i)
+        return (0.9 if i == 21 else 0.05), [0.05, 0.9 if i == 22 else 0.05]
+
+    answer, clip, order = search(np.array([0.5, 0.5]), centres, "after", observe, c,
+                                 glance_frames=32, **VARIANTS["adaptive_96"])
+    assert order == asked and 32 + 3 * len(order) <= 96 and len(order) < n
+    assert (answer, clip) == (1, 22)
 
 
 def test_only_a_broken_last_line_is_dropped(tmp_path):
