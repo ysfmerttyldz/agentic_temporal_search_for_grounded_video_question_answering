@@ -201,7 +201,9 @@ Yeni ajan, 100 önce/sonra sorusu:
 - Bedeli: baseline'ın yaklaşık 4 katı süre.
 - **Yeni 200 sorunun sonuçları gelmeden (05.05) yazılan karar:** ana yöntem döngülü tarama ajanı, ayarları değişmeyecek. Ana karşılaştırma, 5 saniyeye eşitlenmiş aralıklarla Acc@GQA'da baseline'a fark.
 
-**22. Modele videonun tamamını göstermek kanıtı bulmaya yetmiyor.** `dense_1fps` (saniyede bir kare, soru başına ortalama 47 kare), 100 ayar sorusu, bütün aralıklar 5 saniye:
+> **Düzeltme (08.12):** 22. bulgu yeni 200 soruda aynı güçte tekrarlanmadı, bkz. 24. bulgu.
+
+**22. (Yalnızca ayar soruları) Modele videonun tamamını göstermek kanıtı bulmaya yetmiyor gibi.** `dense_1fps` (saniyede bir kare, soru başına ortalama 47 kare), 100 ayar sorusu, bütün aralıklar 5 saniye:
 
 | Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Acc@GQA, 60 sn'den uzun | Süre |
 |---|---|---|---|---|---|
@@ -231,7 +233,19 @@ Aralıklar eşitlenmeden, her yöntemin kendi aralığıyla: Acc@GQA 32,5'e 23,0
 - **H2:** uzun videolardaki kazanç kısalardakinden +20,7 puan fazla (+0,5 ile +40,9).
 - **Döngü yardım etmedi.** 1 cevabı düzeltti, 6 cevabı bozdu. Döngüsüz tarama 73,0 / 33,5 / 38,0, döngülü 70,5 / 32,5 / 37,0. Doğruluk farkı −2,5 (−5,2 ile 0,0). Ayar sorularındaki küçük kazanç yeni sorularda tekrarlanmadı. Kazancın kaynağı tarama, döngü değil.
 - Doğrulukta kazanç yok.
-- Henüz eksik: aynı sorularda videonun tamamı ve sabit adımlı arama.
+- Videonun tamamıyla karşılaştırma 24. bulguda. Henüz eksik: aynı sorularda sabit adımlı arama.
+
+**24. Yeni sorularda tarama ajanının videonun tamamına üstünlüğü kanıtlı değil.** Aynı 200 soru, bütün aralıklar 5 saniye:
+
+| Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Acc@GQA, 60 sn'den uzun (50) | Süre |
+|---|---|---|---|---|---|
+| Baseline (32 kare) | 72,0 | 22,0 | 27,0 | 12,0 | 7,6 sn |
+| Videonun tamamı (saniyede bir kare) | 73,0 | 26,5 | 30,5 | 26,0 | 10,3 sn |
+| **Tarama ajanı** | 70,5 | **32,5** | **37,0** | **38,0** | 31,5 sn |
+
+- Tarama − videonun tamamı: Acc@GQA +6,0 (−1,9 ile +13,7), IoU'lu +6,5 (−1,9 ile +14,8), uzun videolarda +12,0 (−6,8 ile +30,6). Yön aynı, ama fark sıfırdan ayrılmıyor. Ayar sorularındaki +11,0 iyimsermiş.
+- **Kare sıklığı kazancın bir kısmını açıklıyor olabilir.** Uzun videolarda sık kare vermek Acc@GQA'yı 12'den 26'ya çıkardı. 17. ve 22. bulgularda "kazanç kare sıklığından gelmiyor" demiştik, bunu artık söyleyemeyiz.
+- Videonun tamamı, baseline'a yakın sürede kanıtı ondan iyi buluyor görünüyor. **Raporda en güçlü tek geçişli rakip olarak yer almalı.**
 
 ## Yeni ajanın sayıları
 
