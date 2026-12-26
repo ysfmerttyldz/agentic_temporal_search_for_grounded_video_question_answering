@@ -189,7 +189,7 @@ Codex'in yazdığı yeni ajan. 32 kareyle genele bakıyor, seyrek kliplerle baş
 | Döngüsüz tarama + yumuşatma 0,25 | 36 | 35 | |
 | **`adaptive_96`** | 36 | **36** | **81** |
 | Aynı bütçe, eşit aralıklı klipler | 35 | 32,5 | 81 |
-| `adaptive` (64 kare) | 32 | 30,5 | 61 |
+| `adaptive` (64 kare) | 27 | 30,5 | 61 |
 
 - **Uyarlanır aramanın kendi katkısı küçük:** döngüsüz ve yumuşatılmış taramaya göre 300 soruda +0,7 (−1,3 ile +2,6).
 - 300 sorunun 169'unda video kısa olduğu için `adaptive_96` zaten bütün kliplere bakıyor, yani taramayla aynı.
