@@ -17,21 +17,24 @@ The submission announcement replaces the project brief where they differ: the re
 - [x] Real model runs on the 12 GB GPU; loading and memory fixed; pilots on 10 and 30 val questions
 - [x] Focus narrowed to before/after questions (25 December); `follow` tool added
 
-## 1. First real run (26–27 December)
+- [x] Main method chosen on val: the scan agent. It beats the baseline in Acc@GQA on 200 held-out questions, see [notes/bulgular.md](notes/bulgular.md)
 
-- [ ] Compare `follow`, the general agent and the baseline on 100 before/after val questions
-- [ ] Run `uniform_16`, `siglip_16`, `oracle_16` and `no_planner` on the same val questions
-- [ ] Read the traces (YB) and fix the number of test questions from the measured time
-- [ ] Fix prompts on **val only** (both)
+## 1. Experiments still to run (26-28 December, one queue, about 40 hours)
 
-## 2. Final runs (28–30 December)
+- [ ] 26 Dec, afternoon: compare the loops on 300 questions, choose one by the rule in the notes, **freeze the design**
+- [ ] `scan_no_event` and `uniform_8` on the tuning questions
+- [ ] **Main comparison:** baseline, scan agent, whole video at 1 fps on all 1449 before/after questions of `test`
+- [ ] **Second dataset:** EgoSchema, 200 questions: blind, baseline, whole video, scan agent; accuracy only, it has no evidence labels
+- [ ] On 300 `test` questions: blind, 8 / 16 / SigLIP / oracle frames, scan without the event, evidence test
 
-- [ ] Freeze config, set the notebook to the `test` split
-- [ ] Blind, baseline and its three variants, agent and all ablations on the same test questions (YM)
-- [ ] **Required second dataset:** EgoSchema (3-minute videos), same three methods, same model, same frame budget; accuracy only, it has no evidence labels
-- [ ] Third dataset if time allows: NExT-QA descriptive questions
-- [ ] Figures: at least two solved and two failed examples with frames and timeline
-- [ ] Error analysis: right answer with wrong evidence and the reverse (both)
+After the freeze, no file in `src/agent` and no setting of the scan agent changes, and nothing is chosen on `test`.
+
+## 2. Writing (27-31 December)
+
+- [ ] 27-28 Dec: scan agent and evidence test in the notebook; cost table
+- [ ] 28-29 Dec: figures, at least two solved and two failed examples with frames and timeline
+- [ ] 28-29 Dec: error analysis: right answer with wrong evidence and the reverse (both)
+- [ ] 29-31 Dec: report
 
 ## Report checklist
 
@@ -42,7 +45,7 @@ The submission announcement replaces the project brief where they differ: the re
 - [ ] Efficiency next to accuracy for every method: images sent, tokens, seconds, GPU memory; whole video vs agent by video length
 - [ ] Discussion: why it works, where it fails, what the ablations show, limitations, cost
 
-## 3. Delivery (31 December – 3 January)
+## 3. Delivery (31 December – 3 January, 3 January is the reserve day)
 
 - [ ] Notebook: restart and run all with the real model, keep the outputs, check that no key is visible
 - [ ] Decide how the notebook reaches `src/`: public repo or a zip with the whole repo

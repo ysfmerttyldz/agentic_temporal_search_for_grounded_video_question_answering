@@ -385,6 +385,17 @@ def test_scan_agent_finds_tests_and_stops(sample, cfg, wording):
     assert (p.stop, p.answer) == ("budget", 0)
 
 
+def test_scan_loop_compares_rivals_only_when_unsure(sample, cfg):
+    cfg["scan"].update(loop="duel_wide", sure=0.9)
+    p = scan(sample, cfg, [[0.0, 1.0, 0.0, 0.0, 0.0]])  # the glance and the scan agree: no close look
+    assert (p.stop, p.answer, len(p.trace)) == ("sure", 1, 2)
+    p = scan(sample, cfg, [[0.2] * 5, [0.98, 0.0, 0.02, 0.0, 0.0]])
+    assert p.trace[2]["step"].startswith("test B at") and " against " in p.trace[2]["step"]
+    wide = len(p.trace[2]["times"])
+    cfg["scan"]["loop"] = "duel"
+    assert len(scan(sample, cfg, [[0.2] * 5, [0.98, 0.0, 0.02, 0.0, 0.0]]).trace[2]["times"]) < wide
+
+
 def test_peak_segment():
     times, scores = np.arange(6.0), np.array([0, 0, 8, 10, 0, 0.0])
     assert peak_segment(times, scores, 3) == [1.5, 3.5]

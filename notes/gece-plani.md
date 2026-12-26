@@ -26,7 +26,23 @@
 
 26 Aralık, 01.40. Akşam koşusunda planlayıcılı ajan sabit adımlardan geride kaldı. Doğrulukta kazanılacak alan da az: videoyu görmeden %50, doğru kanıt verilince %80. Bu yüzden ana mimari artık **tarama ajanı**. Planlayıcılı ajanın ablation'ları sıradan çıkarıldı. Tarama ajanı baseline'ı geçemezse sabit adımlı arama temel alınır ve ana bulgu "bu boyutta bir modelde planlama neden zarar veriyor?" olur.
 
-## Deney sırası
+## Kalan deneylerin sırası (26 Aralık, 13.45)
+
+| Sıra | Deney | Soru | Tahmini süre |
+|---|---|---|---|
+| 1 | Döngü karşılaştırması (çalışıyor), ardından seçim ve tasarımın dondurulması | 200 val | 15.40'ta biter |
+| 2 | `scan_no_event`, `uniform_8` | 100 val | 1,5 saat |
+| 3 | **Final test:** baseline | 1.449 test | 3 saat |
+| 4 | **Final test:** tarama ajanı | 1.449 test | 13 saat |
+| 5 | **Final test:** videonun tamamı | 1.449 test | 4 saat |
+| 6 | EgoSchema: `blind`, baseline, videonun tamamı, tarama ajanı | 200 | 7-8 saat |
+| 7 | `blind`, 8 kare, 16 kare, SigLIP, oracle | 300 test | 2-3 saat |
+| 8 | Olay bilgisi olmadan tarama | 300 test | 3 saat |
+| 9 | Kanıtı çıkarma deneyi | 300 test | 3 saat |
+
+Toplam yaklaşık 40 saat, 28 Aralık sabahı-öğleni. Süreler val ölçümlerinden tahmin. Ana karşılaştırma öne alındı, bir aksilik olursa en önemli sayılar hazır olsun. `scan_no_loop` ve `scan_ground_only` test kayıtlarından hesaplanacak. Yazım takvimi: [TODO.md](../TODO.md).
+
+## İlk gecenin deney sırası
 
 Kuyruk 02.05'te boşaltıldı, hatalar düzeltildikten sonra 02.17'de bu sırayla yeniden başlatıldı.
 
