@@ -184,6 +184,23 @@ Yeni ajan, 100 önce/sonra sorusu:
 - Uzun videolarda diğer soru cümlesi önde görünüyor, ama 30 soruda fark belirsiz.
 - **Ayarlar 04.10'da sabitlendi.** Yeni 200 soru bu ayarla bir kez çalışacak.
 
+**21. Tarama ajanı döngüsüyle birlikte çalıştı: kanıtta önde, döngünün katkısı küçük.** 100 ayar sorusu, bütün aralıklar 5 saniye:
+
+| Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Süre | Gönderilen kare |
+|---|---|---|---|---|---|
+| **Tarama ajanı** | **76** | **35** | **41** | 34,0 sn | 110 |
+| Döngüsüz (`scan_no_loop`) | 74 | 34 | 39 | | |
+| Tarama yalnızca kanıt için (`scan_ground_only`) | 73 | 34 | 39 | | |
+| Sabit adımlı (`choose`) | 75 | 31 | 35 | 21,1 sn (model) | 52 |
+| Baseline (düzeltilmiş) | 74 | 27 | 31 | 8,8 sn (model) | 32 |
+
+- Baseline'a fark: Acc@GQA +8,0 (−2,0 ile +17,6), **IoU'lu +10,0 (+0,9 ile +19,6)**. Ayarlar bu sorularda seçildiği için sayılar iyimser.
+- Sabit adımlıya fark kanıtlanmış değil: Acc@GQA +4,0 (−6,2 ile +14,4).
+- Döngü 2 cevabı düzeltti, hiçbirini bozmadı. 100 sorunun 97'sinde tek hipotez sınandı, yani "çoklu hipotez" kısmı neredeyse hiç çalışmıyor. Yakın bakışın bütün şıkları mı yoksa yalnızca sınananı mı güncellediği (dış incelemedeki soru) fark etmiyor: Acc@GQA 35'e 36.
+- **Uzun videolarda sabit adımlıdan iyi değil:** 60 saniyeden uzun 30 soruda 30'a 33. Kazancı kısa videolardan geliyor.
+- Bedeli: baseline'ın yaklaşık 4 katı süre.
+- **Yeni 200 sorunun sonuçları gelmeden (05.05) yazılan karar:** ana yöntem döngülü tarama ajanı, ayarları değişmeyecek. Ana karşılaştırma, 5 saniyeye eşitlenmiş aralıklarla Acc@GQA'da baseline'a fark.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
