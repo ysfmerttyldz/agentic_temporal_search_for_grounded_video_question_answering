@@ -156,16 +156,17 @@ Yeni ajan, 100 önce/sonra sorusu:
 
 Şimdikine göre Acc@GQA farkı: tek soruda karşılaştırma +10,0 (+3,0 ile +17,2), yalnızca içeriye bakma +8,0 (0,0 ile +16,0). Yani planlayıcılı ajanın sabit yöntemden geri kalması kısmen kötü seçiciden kaynaklanıyor olabilir, **"planlama zarar veriyor" sonucu bu düzeltmeyle yeniden sınanmalı**. Seçiciler aynı sorularda karşılaştırıldığı için en iyisinin sayısı biraz iyimser.
 
-**19. Sabit adımlı aramada seçiciyi değiştirmek belirgin bir kazanç getirmiyor.** Dört seçici, sabit adımlı koşunun kayıtlı adaylarında (100 soru, `scripts/compare_judges.py`):
+**19. Seçici düzelince planlayıcılı ajan sabit adımlara yaklaşıyor.** Dört seçici, iki koşunun kayıtlı adaylarında (aynı 100 soru, `scripts/compare_judges.py`). Her hücre Acc@GQA / Acc@GQA (IoU):
 
-| Seçici | Acc@GQA | Acc@GQA (IoU) | IoP ≥ 0,5 | Acc@GQA farkı (eskiye göre) |
+| Seçici | Sabit adımlı | Planlayıcılı | Planlayıcılıda Acc@GQA farkı (eskiye göre) | Sabit − planlayıcılı, Acc@GQA |
 |---|---|---|---|---|
-| `padded` (eski) | 32 | 31 | 40 | |
-| `inside` | 30 | **34** | 38 | −2,0 (−8,2 ile +4,1) |
-| **`choose`** (tek soruda, bütün kareler) | **34** | 32 | **43** | +2,0 (−2,0 ile +6,1) |
-| `grouped` (kareler adaylara göre gruplu) | 28 | 27 | 33 | −4,0 (−11,5 ile +3,1) |
+| `padded` (eski) | 32 / 31 | 20 / 20 | | **+12,0 (+2,0 ile +22,0)** |
+| `inside` | 30 / **34** | 28 / **30** | +8,0 (+1,0 ile +15,2) | +2,0 (−8,7 ile +12,7) |
+| **`choose`** (tek soruda, bütün kareler) | **34** / 32 | **30** / 26 | +10,0 (+3,0 ile +17,1) | +4,0 (−5,9 ile +14,1) |
+| `grouped` (kareler adaylara göre gruplu) | 28 / 27 | 26 / 20 | +6,0 (−3,1 ile +15,6) | +2,0 (−8,7 ile +12,7) |
 
-Farkların hiçbiri kanıtlanmış değil. Planlayıcılı ajanın aynı ölçümü sürüyor.
+- **6. bulgudaki "sabit adımlar ajandan iyi" sonucu eski seçiciye bağlıymış.** Yeni seçicilerle fark kanıtlanmış değil. "Planlama kanıtı kötüleştiriyor" diyemeyiz. Söyleyebildiğimiz: planlama, eklediği süreye karşılık bir kazanç göstermedi.
+- **Karar: `choose`.** Ana ölçümde (Acc@GQA) iki yöntemde de birinci. IoU'lu ölçümde `inside` önde, aralarındaki fark küçük. Seçim bu 100 soruda yapıldığı için sayısı biraz iyimser, asıl ölçüm yeni 200 soruda.
 
 ## Yeni ajanın sayıları
 

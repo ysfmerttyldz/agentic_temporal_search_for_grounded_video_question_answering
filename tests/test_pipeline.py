@@ -26,6 +26,7 @@ def cfg():
     c = copy.deepcopy(load_config())
     c["model"]["backend"] = "mock"
     c["agent"]["fixed_first"] = False  # most tests script the planner from the first step on
+    c["agent"]["judge"] = "padded"     # the scripted judge answers yes/no questions
     return c
 
 
@@ -130,6 +131,20 @@ def test_judges_only_see_what_they_should(sample, cfg, how):
                 "inside": [[2, 3, 4, 5, 6], [10, 11, 12, 13, 14]],
                 "choose": [list(range(20))], "grouped": [[2, 4, 6, 10, 12, 14]]}[how]
     assert times == expected
+
+
+def test_default_judge_returns_the_chosen_span(sample, cfg):
+    cfg["agent"]["judge"] = load_config()["agent"]["judge"]
+
+    class Spy:
+        def choose(self, content, labels):
+            return [0.1, 0.8, 0.1][:len(labels)]
+
+    with Video(sample.video_path) as v:
+        a = TemporalSearchAgent(sample, v, Spy(), MockRetriever(), cfg)
+        a.seen = {float(t): v.frame(t) for t in range(20)}
+        a.last_times, a.candidates = [1.0], [[10.0, 14.0], [2.0, 6.0]]  # judged latest first
+        assert a.ground(0, None) == [10.0, 14.0]
 
 
 def test_new_answer_does_not_inherit_old_evidence(sample, cfg):
