@@ -214,6 +214,25 @@ Yeni ajan, 100 önce/sonra sorusu:
 - 17. bulgudaki rakip açıklama bu sorularda desteklenmiyor: uzun videolarda daha sık kare vermek baseline'ı iyileştirmedi (13'e 13). Kazanç kare sıklığından değil, aramadan geliyor gibi.
 - Sınır: videonun tamamına bakan yöntem daha ucuz ve doğrulukta geride değil. Taramanın getirisi yalnızca kanıtta.
 
+**23. ANA SONUÇ: Tarama ajanı, hiç bakılmamış 200 soruda kanıtı baseline'dan daha iyi buluyor.** 157 yeni video, ayarlar önceden sabit, karşılaştırma önceden yazılmış (21. bulgu), bütün aralıklar 5 saniye:
+
+| | Tarama ajanı | Baseline | Fark, %95 güven aralığı |
+|---|---|---|---|
+| **Acc@GQA (ana ölçüm)** | **32,5** | 22,0 | **+10,5 (+2,6 ile +18,6)** |
+| Acc@GQA (IoU) | 37,0 | 27,0 | +10,0 (+1,5 ile +18,7) |
+| Doğruluk | 70,5 | 72,0 | −1,5 (−5,3 ile +2,1) |
+| Acc@GQA, 60 sn'den uzun videolar (50 soru) | 38,0 | 12,0 | **+26,0 (+8,3 ile +43,5)** |
+| Acc@GQA, 60 sn veya kısa (150 soru) | 30,7 | 25,3 | +5,3 (−2,8 ile +13,9) |
+| Süre / soru | 31,5 sn | 7,6 sn | yaklaşık 4 kat |
+
+Aralıklar eşitlenmeden, her yöntemin kendi aralığıyla: Acc@GQA 32,5'e 23,0, fark +9,5 (+1,4 ile +18,0).
+
+- **H1 tarama ajanı için doğrulandı.** Sabit adımlı arama için henüz çalışmadı.
+- **H2:** uzun videolardaki kazanç kısalardakinden +20,7 puan fazla (+0,5 ile +40,9).
+- **Döngü yardım etmedi.** 1 cevabı düzeltti, 6 cevabı bozdu. Döngüsüz tarama 73,0 / 33,5 / 38,0, döngülü 70,5 / 32,5 / 37,0. Doğruluk farkı −2,5 (−5,2 ile 0,0). Ayar sorularındaki küçük kazanç yeni sorularda tekrarlanmadı. Kazancın kaynağı tarama, döngü değil.
+- Doğrulukta kazanç yok.
+- Henüz eksik: aynı sorularda videonun tamamı ve sabit adımlı arama.
+
 ## Yeni ajanın sayıları
 
 | Acc | Acc@GQA | Acc@GQA (IoU) | mIoP | mIoU | Kare | Çağrı | Süre/soru |
