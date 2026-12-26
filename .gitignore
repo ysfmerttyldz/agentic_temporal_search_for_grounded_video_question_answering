@@ -9,6 +9,8 @@ results/*
 # keep small summary tables if you want them versioned
 !results/*.md
 !results/*.csv
+# copies of finished runs; new runs are written to results/runs
+!results/raw/
 
 # Video / embedding / model files anywhere
 *.mp4

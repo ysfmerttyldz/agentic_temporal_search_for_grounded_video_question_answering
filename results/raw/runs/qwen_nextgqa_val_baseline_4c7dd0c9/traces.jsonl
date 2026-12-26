@@ -1,0 +1,10 @@
+{"qid": "11565498775_9", "trace": [{"step": "answer", "raw": "```json\n[\n    {\n        \"answer\": \"A\",\n        \"segment\": [38.7, 39.9]\n    }\n]\n```"}]}
+{"qid": "2731071928_6", "trace": [{"step": "answer", "raw": "{\"answer\": \"D\", \"segment\": [58.3, 60.3]}"}]}
+{"qid": "2793806282_12", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"B\", \"segment\": [59.4, 61.4]}\n]\n```"}]}
+{"qid": "2930782930_5", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"B. hold baby s hand\", \"segment\": [10.3, 11.3]}\n]\n```"}]}
+{"qid": "3502722122_1", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"D\", \"segment\": [15.7, 16.2]}\n]\n```"}]}
+{"qid": "3741143820_6", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"E\", \"segment\": [10.9, 11.1]}\n]\n```"}]}
+{"qid": "3972259774_0", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"A\", \"segment\": [0.0, 1.4]}\n]\n```"}]}
+{"qid": "6642268693_4", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"A. go towards owner\", \"segment\": [38.5, 40.7]}\n]\n```"}]}
+{"qid": "8189958994_4", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"C\", \"segment\": [0, 2]}\n]\n```"}]}
+{"qid": "8225502382_0", "trace": [{"step": "answer", "raw": "```json\n[\n\t{\"answer\": \"C. unable to balance\", \"segment\": [0, 2]}\n]\n```"}]}
