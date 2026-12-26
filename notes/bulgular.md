@@ -229,11 +229,11 @@ Yeni ajan, 100 önce/sonra sorusu:
 
 Aralıklar eşitlenmeden, her yöntemin kendi aralığıyla: Acc@GQA 32,5'e 23,0, fark +9,5 (+1,4 ile +18,0).
 
-- **H1 tarama ajanı için doğrulandı.** Sabit adımlı arama için henüz çalışmadı.
+- **H1 tarama ajanı için doğrulandı.** Sabit adımlı arama için doğrulanmadı (25. bulgu).
 - **H2:** uzun videolardaki kazanç kısalardakinden +20,7 puan fazla (+0,5 ile +40,9).
 - **Döngü yardım etmedi.** 1 cevabı düzeltti, 6 cevabı bozdu. Döngüsüz tarama 73,0 / 33,5 / 38,0, döngülü 70,5 / 32,5 / 37,0. Doğruluk farkı −2,5 (−5,2 ile 0,0). Ayar sorularındaki küçük kazanç yeni sorularda tekrarlanmadı. Kazancın kaynağı tarama, döngü değil.
 - Doğrulukta kazanç yok.
-- Videonun tamamıyla karşılaştırma 24. bulguda. Henüz eksik: aynı sorularda sabit adımlı arama.
+- Videonun tamamıyla karşılaştırma 24. bulguda. Sabit adımlı arama 25. bulguda.
 
 **24. Yeni sorularda tarama ajanının videonun tamamına üstünlüğü kanıtlı değil.** Aynı 200 soru, bütün aralıklar 5 saniye:
 
@@ -246,6 +246,21 @@ Aralıklar eşitlenmeden, her yöntemin kendi aralığıyla: Acc@GQA 32,5'e 23,0
 - Tarama − videonun tamamı: Acc@GQA +6,0 (−1,9 ile +13,7), IoU'lu +6,5 (−1,9 ile +14,8), uzun videolarda +12,0 (−6,8 ile +30,6). Yön aynı, ama fark sıfırdan ayrılmıyor. Ayar sorularındaki +11,0 iyimsermiş.
 - **Kare sıklığı kazancın bir kısmını açıklıyor olabilir.** Uzun videolarda sık kare vermek Acc@GQA'yı 12'den 26'ya çıkardı. 17. ve 22. bulgularda "kazanç kare sıklığından gelmiyor" demiştik, bunu artık söyleyemeyiz.
 - Videonun tamamı, baseline'a yakın sürede kanıtı ondan iyi buluyor görünüyor. **Raporda en güçlü tek geçişli rakip olarak yer almalı.**
+
+**25. Sabit adımlı arama yeni sorularda tutmadı, tarama ajanı onu açıkça geçti.** Aynı 200 soru, bütün aralıklar 5 saniye:
+
+| Yöntem | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Acc@GQA, 60 sn'den uzun (50) | Süre |
+|---|---|---|---|---|---|
+| **Tarama ajanı** | 70,5 | **32,5** | **37,0** | **38,0** | 31,5 sn |
+| Videonun tamamı | **73,0** | 26,5 | 30,5 | 26,0 | 10,3 sn |
+| Baseline (32 kare) | 72,0 | 22,0 | 27,0 | 12,0 | 7,6 sn |
+| Sabit adımlı arama | 64,5 | 20,5 | 24,0 | 20,0 | 18,1 sn |
+
+- Tarama − sabit adımlı: **Acc@GQA +12,0 (+5,0 ile +19,2)**, IoU'lu +13,0 (+5,4 ile +20,6), doğruluk +6,0 (−0,5 ile +12,6).
+- Sabit adımlı − baseline: **doğruluk −7,5 (−14,5 ile −0,5)**, Acc@GQA −1,5 (−8,3 ile +5,3).
+- **H1 sabit adımlı arama için doğrulanmadı:** 60 saniyeden uzun videolarda Acc@GQA +8,0 (−4,0 ile +20,8). Ayar sorularındaki uzun video üstünlüğü yeni sorularda aynı güçte çıkmadı.
+- Önceki bulgularda sabit adımlı aramayı öne çıkaran sayılar yalnızca ayar sorularından geliyor, onlara dayanarak sonuç yazılmamalı.
+- Sabit adımlı arama yedek yöntem olmaktan çıktı. Raporda "denedik, yeni sorularda tutmadı" diye yer alacak.
 
 ## Yeni ajanın sayıları
 
