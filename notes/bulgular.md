@@ -320,6 +320,20 @@ Videonun tamamı (16 kare): 77.
 
 **Seçim kuralı:** 100 ayar sorusu ve hiçbir koşuda kullanılmamış videolardan 200 yeni val sorusu, toplam 300. En yüksek doğruluk seçilir, eşitlikte daha az kare kullanan. Döngüsüz taramayı hiçbiri geçmezse bu açıkça yazılır. 200 sınama sorusu ayar için kullanılmaz.
 
+**Ara sonuç (26.12, 12.56): ilk bölüm, 100 ayar sorusu.** Karar değil, seçim 300 soru bitince yapılacak. 5 saniyelik aralıklar:
+
+| Döngü | Doğruluk | Acc@GQA | Acc@GQA (IoU) | Düzelttiği | Bozduğu | Ek kare: her soruda / yalnızca kararsızken |
+|---|---|---|---|---|---|---|
+| Döngüsüz | 74 | 34 | 39 | – | – | 0 |
+| `single` (şimdiki) | 76 | 35 | 41 | 2 | 0 | 8,2 / 3,6 |
+| **`duel`** | **77** | **36** | **42** | 3 | 0 | 16,0 / 6,7 |
+| `duel_wide` | 76 | 35 | 41 | 2 | 0 | 32,0 / 13,4 |
+
+- `duel` önde, ama şimdiki döngüden yalnızca 1 cevap farkla. Döngüsüze farkı doğrulukta +3,0 (0,0 ile +6,9). Kanıt değil.
+- Bu sorular iyimser olabilir: şimdiki döngü burada hiç cevap bozmadı, sınama sorularında ise 1 düzeltip 6 bozdu. Bunu 200 yeni soru gösterecek.
+- Döngüyü yalnızca model kararsızken çalıştırmak (100 sorunun 42'si) her soruda çalıştırmakla aynı sonucu verdi.
+- Videonun genelini eklemek yarar sağlamadı. "Bağlam kayboluyor" açıklaması bu sorularda desteklenmiyor.
+
 **Final test büyüdü:** ana karşılaştırma (tarama, baseline, videonun tamamı) test bölümündeki bütün 1.449 önce/sonra sorusunda yapılacak (732 video). Daha küçük yan karşılaştırmalar 300 soruda kalıyor. Tarama ajanı testte, döngü seçildikten sonra bir kez çalışacak.
 
 ## Yeni ajanın sayıları
